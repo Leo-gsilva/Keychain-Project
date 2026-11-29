@@ -1,14 +1,41 @@
 services:
+  # Banco PostgreSQL na própria VM. Sem porta publicada: só o backend (rede interna do compose) acessa.
+  # Os dados ficam no volume "keychain-db" e sobrevivem a rebuilds e reinícios.
+  db:
+    image: postgres:16-alpine
+    container_name: keychain-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-keychain}
+      POSTGRES_USER: ${DB_USER:-keychain}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no deploy/.env}
+    volumes:
+      - keychain-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-keychain} -d ${DB_NAME:-keychain}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   backend:
     build: ../backend
     container_name: keychain-backend
     restart: unless-stopped
-    # banco/JWT/admin vêm do backend/.env; portas e CORS do deploy/.env
+    # JWT/admin/Supabase/e-mail vêm do backend/.env; portas e CORS do deploy/.env
     env_file:
       - ../backend/.env
       - .env
+    # A conexão com o banco aponta para o contêiner "db" (sobrepõe o que estiver no backend/.env)
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-keychain}
+      DB_USERNAME: ${DB_USER:-keychain}
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
-      - "${BACKEND_PORT:-5432}:5432"
+      - "127.0.0.1:${BACKEND_PORT:-5432}:5432"
+
   frontend:
     build: ../frontend
     container_name: keychain-frontend
@@ -19,3 +46,6 @@ services:
       - "${FRONTEND_PORT:-4200}:80"
     depends_on:
       - backend
+
+volumes:
+  keychain-db:
