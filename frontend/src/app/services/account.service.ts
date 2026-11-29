@@ -26,7 +26,7 @@ export interface AccountRequest {
   role: Role;
 }
 
-export type Account = Omit<AccountRequest, 'password'> & { id: number };
+export type Account = Omit<AccountRequest, 'password'> & { id: number; theme?: 'claro' | 'escuro' | null };
 
 @Injectable({ providedIn: 'root' })
 export class AccountService {
@@ -45,6 +45,11 @@ export class AccountService {
 
 
   // GET /accounts/me: conta do token (nome, role...). O token vai pelo authInterceptor.
+  // Tema da área interna da conta logada
+  salvarTema(tema: 'claro' | 'escuro'): Observable<Account> {
+    return this.http.patch<Account>(`${this.baseUrl}/me/theme`, { theme: tema });
+  }
+
   me(): Observable<Account> {
     return this.http.get<Account>(`${this.baseUrl}/me`);
   }

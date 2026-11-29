@@ -1,11 +1,10 @@
 import { ViewportScroller } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { RevealDirective } from '../../directives/reveal.directive';
-import { TemaService } from '../../services/tema.service';
 import { AgendamentoPublicoService } from '../../services/agendamento-publico.service';
 import { mascararTelefone } from '../../utils/servico-formulario';
 
@@ -13,7 +12,7 @@ import { mascararTelefone } from '../../utils/servico-formulario';
  * Número usado em todos os botões do WhatsApp da página (wa.me).
  * Para trocar o número, altere apenas aqui: DDI + DDD + número.
  */
-const NUMERO_WHATSAPP = '5511987654321'; // número fictício
+const NUMERO_WHATSAPP = '551150447834'; // +55 11 5044-7834
 
 /** Monta o link "clique para conversar" do WhatsApp já com a mensagem preenchida. */
 function linkWhatsapp(mensagem: string): string {
@@ -432,10 +431,6 @@ export class LandingComponent {
   }
 
   constructor() {
-    // A landing é sempre clara, mesmo com o modo escuro ligado no sistema interno
-    const tema = inject(TemaService);
-    tema.forcarClaro.set(true);
-    inject(DestroyRef).onDestroy(() => tema.forcarClaro.set(false));
 
     // Como o header é fixo, os links com âncora descontam a altura dele para o título não ficar escondido
     this.viewportScroller.setOffset(() => [0, this.header().nativeElement.offsetHeight]);

@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -124,6 +124,9 @@ export class AppShellComponent {
   }
   
   constructor() {
-    this.session.load().subscribe();
+    // Escuro só na área interna, com o tema salvo na conta de quem entrou
+    this.tema.entrarNaAreaInterna(this.session.user());
+    this.session.load().subscribe((conta) => this.tema.entrarNaAreaInterna(conta));
+    inject(DestroyRef).onDestroy(() => this.tema.sairDaAreaInterna());
   }
 }

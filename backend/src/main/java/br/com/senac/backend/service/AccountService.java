@@ -43,6 +43,16 @@ public class AccountService {
         return repoA.findAll();
     }
 
+    // Salva o tema da área interna da própria conta (vale em qualquer computador)
+    public Account updateTheme(Integer id, String theme) {
+        if (!"claro".equals(theme) && !"escuro".equals(theme)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Theme must be 'claro' or 'escuro'");
+        }
+        Account account = findById(id);
+        account.setTheme(theme);
+        return repoA.save(account);
+    }
+
     public Account findById(Integer id) {
         return repoA.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found: " + id));

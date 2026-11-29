@@ -64,6 +64,14 @@ public class AccountController {
                                 .toList();
         }
 
+        public record ThemeRequest(String theme) {}
+
+        @Operation(summary = "Salvar meu tema", description = "`theme`: \"claro\" ou \"escuro\". Vale só para a conta logada.")
+        @PatchMapping("/me/theme")
+        public Account updateTheme(@RequestAttribute("account_id") Integer accountId, @RequestBody ThemeRequest req) {
+                return service.updateTheme(accountId, req.theme());
+        }
+
         @Operation(summary = "Ver minha conta", description = "Devolve a conta do usuário logado, identificada pelo token.")
         @ApiResponses({
                         @ApiResponse(responseCode = "200", description = "Dados da conta logada"),

@@ -1,47 +1,69 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 
-const TEMA_KEY = 'keychain_tema';
+import { AccountService } from './account.service';
 
-// Modo claro/escuro. O tema vale para o sistema todo via data-tema="escuro" no <html>
-// (as cores escuras ficam em styles/_variables.scss). A preferência fica no localStorage.
+const CACHE_PREFIXO = 'keychain_tema_';
+
+/**
+ * Modo claro/escuro, só para a área interna (funcionário e administrador).
+ * Landing e login são sempre claros: o escuro só é aplicado enquanto o layout interno está aberto.
+ * O tema é de cada pessoa: fica salvo na conta (backend) e em cache no navegador para abrir sem "piscar".
+ */
 @Injectable({ providedIn: 'root' })
 export class TemaService {
-  readonly escuro = signal(this.preferenciaInicial());
+  private readonly contas = inject(AccountService);
 
-  // A landing page é sempre clara: ela liga isto enquanto está aberta
-  readonly forcarClaro = signal(false);
+  readonly escuro = signal(false);
+  // Ligado pelo layout interno (app-shell) enquanto ele está na tela
+  private readonly areaInterna = signal(false);
+  private usuarioId: number | null = null;
 
-  private readonly aplicado = computed(() => this.escuro() && !this.forcarClaro());
+  private readonly aplicado = computed(() => this.escuro() && this.areaInterna());
 
   constructor() {
-    // Aplica já na criação (o effect só roda no próximo ciclo e daria um "piscar" claro)
-    this.aplicar(this.aplicado());
-    effect(() => this.aplicar(this.aplicado()));
+    effect(() => {
+      const raiz = document.documentElement;
+      if (this.aplicado()) raiz.dataset['tema'] = 'escuro';
+      else delete raiz.dataset['tema'];
+    });
   }
 
-  private aplicar(escuro: boolean): void {
-    const raiz = document.documentElement;
-    if (escuro) raiz.dataset['tema'] = 'escuro';
-    else delete raiz.dataset['tema'];
+  // Chamado pelo layout interno ao abrir: primeiro o cache (instantâneo), depois o valor da conta
+  entrarNaAreaInterna(usuario: { id: number; theme?: 'claro' | 'escuro' | null } | null): void {
+    this.areaInterna.set(true);
+    if (!usuario) return;
+    this.usuarioId = usuario.id;
+    const salvo = usuario.theme ?? this.lerCache(usuario.id);
+    this.escuro.set(salvo === 'escuro');
+    if (usuario.theme) this.gravarCache(usuario.id, usuario.theme);
+  }
+
+  sairDaAreaInterna(): void {
+    this.areaInterna.set(false);
   }
 
   alternar(): void {
-    this.escuro.update(valor => !valor);
+    this.escuro.update((valor) => !valor);
+    const tema = this.escuro() ? 'escuro' : 'claro';
+    if (this.usuarioId === null) return;
+    this.gravarCache(this.usuarioId, tema);
+    // Falhou ao salvar na conta: continua valendo neste navegador pelo cache
+    this.contas.salvarTema(tema).subscribe({ error: () => undefined });
+  }
+
+  private lerCache(id: number): string | null {
     try {
-      localStorage.setItem(TEMA_KEY, this.escuro() ? 'escuro' : 'claro');
+      return localStorage.getItem(CACHE_PREFIXO + id);
     } catch {
-      // Sem localStorage (aba privada etc.): o tema vale só até recarregar
+      return null;
     }
   }
 
-  // Sem preferência salva, segue o sistema operacional
-  private preferenciaInicial(): boolean {
+  private gravarCache(id: number, tema: string): void {
     try {
-      const salvo = localStorage.getItem(TEMA_KEY);
-      if (salvo) return salvo === 'escuro';
+      localStorage.setItem(CACHE_PREFIXO + id, tema);
     } catch {
-      // ignora e cai no padrão do sistema
+      // Sem localStorage (aba privada etc.): fica só o valor salvo na conta
     }
-    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
   }
 }

@@ -70,4 +70,7 @@ public class Account {
 
     @Pattern(regexp = "^\\([0-9]{2}\\) 9?[0-9]{4}-[0-9]{4}$")
     private String phone;
+
+    // Tema da área interna escolhido pela pessoa: "claro" (padrão) ou "escuro"
+    private String theme;
 }
