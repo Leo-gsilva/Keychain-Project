@@ -24,6 +24,6 @@ public class AuthService {
                 .filter(c -> BCrypt.checkPassword(req.getPassword(), c.getPassword()))
                 .orElseThrow(
                         () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "E-mail or password is invalid"));
-        return new LoginResponse(jwtUtil.generateToken(account.getId(), account.getEmail(), account.getRole().name()));
+        return new LoginResponse(jwtUtil.generateToken(account.getId(), account.getEmail(), account.getRole().name(), req.isRemember()));
     }
 }

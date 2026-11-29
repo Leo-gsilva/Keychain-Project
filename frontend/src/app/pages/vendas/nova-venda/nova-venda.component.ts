@@ -4,6 +4,8 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, forkJoin, of } from 'rxjs';
 
+import { HistoricoComponent } from '../../../components/historico/historico.component';
+import { EquipeService, FUNCIONARIO_DISPONIVEL } from '../../../services/equipe.service';
 import { Item, ItemService } from '../../../services/item.service';
 import { SessionService } from '../../../services/session.service';
 import { FormaPagamento, NovaVenda, Venda, VendaService } from '../../../services/venda.service';
@@ -52,7 +54,7 @@ interface LinhaVenda {
 
 @Component({
   selector: 'app-nova-venda',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, HistoricoComponent],
   templateUrl: './nova-venda.component.html',
   styleUrl: './nova-venda.component.scss'
 })
@@ -63,6 +65,8 @@ export class NovaVendaComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
   private readonly session = inject(SessionService);
+  readonly equipe = inject(EquipeService);
+  readonly funcionarioDisponivel = FUNCIONARIO_DISPONIVEL;
 
   // ---------- Modo da tela ----------
   readonly modo: ModoVenda = this.rota.snapshot.data['modo'] ?? 'novo';
@@ -97,7 +101,9 @@ export class NovaVendaComponent implements OnInit {
     installments: [{ value: 1, disabled: true }],
     received: ['', [dinheiroValido]],
     discount: ['', [dinheiroValido]],
-    observations: ['']
+    observations: [''],
+    // Encarregado pelo atendimento; null = "Funcionário disponível"
+    responsibleId: this.fb.control<number | null>(null)
   });
 
   // ---------- Estoque e busca ----------
@@ -134,6 +140,7 @@ export class NovaVendaComponent implements OnInit {
   readonly erro = signal<string | null>(null);
 
   ngOnInit(): void {
+    this.equipe.carregar();
     if (this.modo === 'novo') {
       this.carregarEstoque();
       return;
@@ -178,7 +185,8 @@ export class NovaVendaComponent implements OnInit {
       paymentMethod: venda.paymentMethod,
       installments: venda.installments,
       discount: venda.discount > 0 ? numeroParaTexto(Number(venda.discount)) : '',
-      observations: venda.observations ?? ''
+      observations: venda.observations ?? '',
+      responsibleId: venda.responsibleId ?? null
     });
 
     const originais = new Map<number, number>();
@@ -584,6 +592,7 @@ export class NovaVendaComponent implements OnInit {
       installments: this.ehCredito ? Number(v.installments) : 1, // getRawValue inclui o campo desabilitado
       discount: this.desconto,
       observations: texto(v.observations),
+      responsibleId: v.responsibleId ?? null,
       items: this.linhas().map((l) => ({ itemId: l.item.id, quantity: l.quantidade }))
     };
 

@@ -33,6 +33,8 @@ import {
   telefoneValido
 } from '../../../utils/servico-formulario';
 import {STATUS_SERVICO, TIPOS_SERVICO} from '../../../utils/servico-rotulos';
+import {EquipeService, FUNCIONARIO_DISPONIVEL} from '../../../services/equipe.service';
+import {HistoricoComponent} from '../../../components/historico/historico.component';
 
 type TipoAnexo = 'foto' | 'documento';
 
@@ -49,12 +51,14 @@ export interface AnexoEditavel {
 
 @Component({
   selector: 'app-editar-servico',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, HistoricoComponent],
   templateUrl: './editar-servico.component.html',
   styleUrl: './editar-servico.component.scss'
 })
 export class EditarServicoComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
+  readonly equipe = inject(EquipeService);
+  readonly funcionarioDisponivel = FUNCIONARIO_DISPONIVEL;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly servicos = inject(ServicoService);
@@ -78,7 +82,9 @@ export class EditarServicoComponent implements OnInit, OnDestroy {
     address: [''],
     serviceValue: ['R$ 0,00', [Validators.required, dinheiroValido]],
     paidValue: ['R$ 0,00', [Validators.required, dinheiroValido]],
-    paymentMethod: this.fb.nonNullable.control<FormaPagamentoServico | ''>('', [Validators.required])
+    paymentMethod: this.fb.nonNullable.control<FormaPagamentoServico | ''>('', [Validators.required]),
+    // '' = Funcionário disponível
+    responsibleId: ['']
   });
 
   readonly original = signal<Servico | null>(null);
@@ -104,6 +110,7 @@ export class EditarServicoComponent implements OnInit, OnDestroy {
   readonly alteracoesPendentes = computed(() => this.novosAnexos() + this.removidos().length);
 
   constructor() {
+    this.equipe.carregar();
     // Endereço só é obrigatório quando o atendimento é externo
     this.form.controls.location.valueChanges.subscribe((local) => {
       const endereco = this.form.controls.address;
@@ -177,7 +184,8 @@ export class EditarServicoComponent implements OnInit, OnDestroy {
       address: s.address ?? '',
       serviceValue: numeroParaTexto(Number(s.serviceValue)),
       paidValue: numeroParaTexto(Number(s.paidValue)),
-      paymentMethod: s.paymentMethod
+      paymentMethod: s.paymentMethod,
+      responsibleId: s.responsibleId != null ? String(s.responsibleId) : ''
     });
   }
 
@@ -407,7 +415,8 @@ export class EditarServicoComponent implements OnInit, OnDestroy {
       address: opcional(v.address),
       serviceValue: valorServico,
       paidValue: valorPago,
-      paymentMethod: v.paymentMethod as FormaPagamentoServico
+      paymentMethod: v.paymentMethod as FormaPagamentoServico,
+      responsibleId: v.responsibleId ? Number(v.responsibleId) : null
     };
 
     const statusMudou = v.status !== this.original()?.status;

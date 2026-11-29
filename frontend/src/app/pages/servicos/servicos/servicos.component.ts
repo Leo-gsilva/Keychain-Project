@@ -67,10 +67,10 @@ export class ServicosComponent implements OnInit {
   readonly resumoIndisponivel = signal(false);
   readonly dados = computed(() => this.resumo() ?? SERVICOS_ZERADOS);
 
-  readonly emAberto = computed(() => {
-    const r = this.resumo();
-    return r ? r.inProgress + r.pending : 0;
-  });
+  // "Em aberto" conta todos os serviços aguardando ou em execução, de qualquer dia (não só os de hoje)
+  readonly emExecucao = computed(() => this.servicos().filter((s) => s.status === 'IN_PROGRESS').length);
+  readonly aguardando = computed(() => this.servicos().filter((s) => s.status === 'PENDING').length);
+  readonly emAberto = computed(() => this.emExecucao() + this.aguardando());
   readonly percentualConcluidas = computed(() => {
     const r = this.resumo();
     return r && r.total > 0 ? Math.round((r.completed / r.total) * 100) : 0;

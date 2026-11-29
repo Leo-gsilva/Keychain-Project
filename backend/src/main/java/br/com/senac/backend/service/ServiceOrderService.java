@@ -1,5 +1,6 @@
 package br.com.senac.backend.service;
 
+import br.com.senac.backend.models.HistoryType;
 import br.com.senac.backend.models.ServiceLocation;
 import br.com.senac.backend.models.ServiceStatus;
 import br.com.senac.backend.models.entities.Item;
@@ -27,13 +28,16 @@ public class ServiceOrderService {
     private final ServiceAttachmentRepository repoA;
     private final ItemRepository repoI;
     private final ServiceAttachmentService attachments;
+    private final HistoryService history;
 
     public ServiceOrderService(ServiceOrderRepository repoS, ServiceAttachmentRepository repoA,
-                               ItemRepository repoI, ServiceAttachmentService attachments) {
+                               ItemRepository repoI, ServiceAttachmentService attachments,
+                               HistoryService history) {
         this.repoS = repoS;
         this.repoA = repoA;
         this.repoI = repoI;
         this.attachments = attachments;
+        this.history = history;
     }
 
     @Transactional
@@ -49,7 +53,10 @@ public class ServiceOrderService {
         // Só registra as peças; elas saem do estoque quando o serviço for concluído
         addLines(order, toQuantities(data.getItems()));
 
-        return toResponse(repoS.save(order));
+        ServiceOrder saved = repoS.save(order);
+        history.record(HistoryType.SERVICE, saved.getId(), "CREATED",
+                "Serviço cadastrado · " + saved.getServiceType().getDescription());
+        return toResponse(saved);
     }
 
     // readOnly: carrega as peças de cada serviço dentro da transação
@@ -89,7 +96,9 @@ public class ServiceOrderService {
         }
 
         // Como o serviço já tem id, o Hibernate faz um UPDATE em vez de um INSERT
-        return toResponse(repoS.save(order));
+        ServiceOrder saved = repoS.save(order);
+        history.record(HistoryType.SERVICE, id, "UPDATED", "Dados do serviço editados");
+        return toResponse(saved);
     }
 
     // Concluir tira as peças do estoque (com o preço de custo do momento);
@@ -114,6 +123,7 @@ public class ServiceOrderService {
 
         order.setStatus(status);
         order.setStatusChangedAt(LocalDateTime.now());
+        history.record(HistoryType.SERVICE, id, "STATUS_CHANGED", statusLabel(previous) + " → " + statusLabel(status));
         return toResponse(repoS.save(order));
     }
 
@@ -157,6 +167,17 @@ public class ServiceOrderService {
         order.setPaidValue(data.getPaidValue());
         order.setPaymentMethod(data.getPaymentMethod());
         order.setScheduledAt(data.getScheduledAt());
+        order.setResponsibleId(data.getResponsibleId());
+        order.setResponsibleName(history.responsibleName(data.getResponsibleId()));
+    }
+
+    private String statusLabel(ServiceStatus status) {
+        return switch (status) {
+            case PENDING -> "Aguardando";
+            case IN_PROGRESS -> "Em execução";
+            case COMPLETED -> "Concluído";
+            case CANCELED -> "Cancelado";
+        };
     }
 
     // Só serviço concluído está com as peças fora do estoque
@@ -227,7 +248,8 @@ public class ServiceOrderService {
                 order.getStatus(), order.getObservations(), order.getLocation(),
                 order.getAddress(), order.getServiceValue(), order.getPaidValue(),
                 order.getPaymentMethod(), order.getScheduledAt(), order.getCreatedAt(),
-                order.getStatusChangedAt(), order.getItems(), materialsCost
+                order.getStatusChangedAt(), order.getItems(), materialsCost,
+                order.getResponsibleId(), order.getResponsibleName()
         );
     }
 

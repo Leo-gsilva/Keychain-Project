@@ -1,8 +1,13 @@
 import { ViewportScroller } from '@angular/common';
-import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { RevealDirective } from '../../directives/reveal.directive';
+import { TemaService } from '../../services/tema.service';
+import { AgendamentoPublicoService } from '../../services/agendamento-publico.service';
+import { mascararTelefone } from '../../utils/servico-formulario';
 
 /**
  * Número usado em todos os botões do WhatsApp da página (wa.me).
@@ -15,9 +20,48 @@ function linkWhatsapp(mensagem: string): string {
   return `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(mensagem)}`;
 }
 
+/** Tipos de serviço aceitos pelo agendamento (mesmos valores do backend). */
+const TIPOS_AGENDAMENTO = [
+  { valor: 'KEY_COPY', nome: 'Cópia de chaves' },
+  { valor: 'KEY_MAKING', nome: 'Confecção de chaves' },
+  { valor: 'UNLOCK_DOOR_VEHICLE_SAFE', nome: 'Abertura de portas, veículos ou cofres' },
+  { valor: 'REPLACE_INSTALL_LOCK_CYLINDER', nome: 'Troca ou instalação de fechaduras e cilindros' },
+  { valor: 'LOCK_REPAIR', nome: 'Conserto de fechaduras' },
+  { valor: 'AUTOMOTIVE_KEY_PROGRAMMING', nome: 'Cópia ou programação de chaves automotivas' },
+  { valor: 'DIGITAL_LOCK_INSTALLATION_MAINTENANCE', nome: 'Abertura de cofres, instalação e manutenção de fechaduras digitais' },
+  { valor: 'OTHER', nome: 'Outro' }
+];
+
+/** Card de serviço da landing → tipo já escolhido no agendamento. */
+const TIPO_POR_SERVICO: Record<string, string> = {
+  'Cópia e confecção de chaves': 'KEY_COPY',
+  'Abertura de portas, veículos ou cofres': 'UNLOCK_DOOR_VEHICLE_SAFE',
+  'Troca ou instalação de fechaduras e cilindros': 'REPLACE_INSTALL_LOCK_CYLINDER',
+  'Conserto de fechaduras': 'LOCK_REPAIR',
+  'Cópia ou programação de chaves automotivas': 'AUTOMOTIVE_KEY_PROGRAMMING',
+  'Outros serviços': 'DIGITAL_LOCK_INSTALLATION_MAINTENANCE'
+};
+
+/** "AAAA-MM-DD" no fuso local (toISOString usaria UTC e poderia virar o dia). */
+function iso(data: Date): string {
+  return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
+}
+
+/** Nome e sobrenome: pelo menos duas palavras. */
+function nomeCompleto(controle: AbstractControl): ValidationErrors | null {
+  const partes = String(controle.value ?? '').trim().split(/\s+/).filter(Boolean);
+  return partes.length >= 2 ? null : { nomeCompleto: true };
+}
+
+/** Telefone com DDD: 10 ou 11 dígitos. */
+function telefoneCompleto(controle: AbstractControl): ValidationErrors | null {
+  const digitos = String(controle.value ?? '').replace(/\D/g, '').length;
+  return digitos === 10 || digitos === 11 ? null : { telefone: true };
+}
+
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink, RevealDirective],
+  imports: [RouterLink, RevealDirective, ReactiveFormsModule],
   templateUrl: './landing.component.html',
   styleUrl: './landing.component.scss',
   host: {
@@ -25,6 +69,8 @@ function linkWhatsapp(mensagem: string): string {
   }
 })
 export class LandingComponent {
+  private readonly viewportScroller = inject(ViewportScroller);
+
   /* ---------- WhatsApp ---------- */
   readonly whatsapp = {
     geral: linkWhatsapp('Olá, Miguel! Vim pelo site e gostaria de um atendimento.'),
@@ -98,8 +144,34 @@ export class LandingComponent {
     }
   ].map((servico) => ({
     ...servico,
-    link: linkWhatsapp(`Olá, Miguel! Vim pelo site e tenho interesse no serviço: ${servico.nome}.`)
+    // Clicar no card leva ao formulário de agendamento com este serviço já escolhido
+    tipo: TIPO_POR_SERVICO[servico.nome] ?? 'OTHER'
   }));
+
+  /* ---------- Agendamento (formulário público) ---------- */
+  private readonly agendamentos = inject(AgendamentoPublicoService);
+  private readonly cartaoAgendar = viewChild<ElementRef<HTMLElement>>('cartaoAgendar');
+  readonly tiposAgendamento = TIPOS_AGENDAMENTO;
+  readonly dataMinima = iso(new Date());
+  readonly dataMaxima = iso(new Date(Date.now() + 60 * 24 * 60 * 60 * 1000));
+
+  readonly agendamentoForm = inject(FormBuilder).nonNullable.group({
+    fullName: ['', [Validators.required, nomeCompleto]],
+    email: ['', [Validators.required, Validators.email]],
+    phone: ['', [Validators.required, telefoneCompleto]],
+    serviceType: ['', [Validators.required]],
+    description: ['', [Validators.maxLength(500)]],
+    date: ['', [Validators.required]],
+    time: ['', [Validators.required]],
+    website: [''] // honeypot
+  });
+
+  readonly horarios = signal<string[]>([]);
+  readonly carregandoHorarios = signal(false);
+  readonly erroHorarios = signal<string | null>(null);
+  readonly enviando = signal(false);
+  readonly erroEnvio = signal<string | null>(null);
+  readonly confirmado = signal<{ dia: string; hora: string } | null>(null);
 
   /* ---------- Galeria ---------- */
   readonly trabalhos = [
@@ -241,9 +313,132 @@ export class LandingComponent {
     { texto: 'Contato', ancora: 'contato' }
   ];
 
+  // ---------- Agendamento ----------
+  invalidoAgendamento(campo: string): boolean {
+    const c = this.agendamentoForm.get(campo);
+    return !!c && c.invalid && (c.touched || c.dirty);
+  }
+
+  mensagemAgendamento(campo: string): string {
+    const e = this.agendamentoForm.get(campo)?.errors;
+    if (!e) return '';
+    if (e['required']) return campo === 'time' ? 'Escolha um horário.' : 'Campo obrigatório.';
+    if (e['nomeCompleto']) return 'Informe nome e sobrenome.';
+    if (e['email']) return 'Informe um e-mail válido.';
+    if (e['telefone']) return 'Informe o telefone com DDD.';
+    if (e['maxlength']) return 'Use no máximo 500 caracteres.';
+    return 'Valor inválido.';
+  }
+
+  aoDigitarTelefoneAgendamento(evento: Event): void {
+    const campo = evento.target as HTMLInputElement;
+    this.agendamentoForm.controls.phone.setValue(mascararTelefone(campo.value));
+  }
+
+  aoEscolherData(evento: Event): void {
+    const data = (evento.target as HTMLInputElement).value;
+    this.agendamentoForm.controls.date.setValue(data);
+    this.agendamentoForm.controls.time.setValue('');
+    this.carregarHorarios(data);
+  }
+
+  escolherHorario(hora: string): void {
+    this.agendamentoForm.controls.time.setValue(hora);
+    this.agendamentoForm.controls.time.markAsTouched();
+  }
+
+  private carregarHorarios(data: string): void {
+    this.horarios.set([]);
+    this.erroHorarios.set(null);
+    if (!data) return;
+    this.carregandoHorarios.set(true);
+    this.agendamentos.horariosLivres(data).subscribe({
+      next: (lista) => {
+        // Ignora respostas de uma data que já não é a escolhida
+        if (this.agendamentoForm.controls.date.value !== data) return;
+        this.horarios.set(lista);
+        this.carregandoHorarios.set(false);
+      },
+      error: (e: HttpErrorResponse) => {
+        this.carregandoHorarios.set(false);
+        this.erroHorarios.set(
+          e.status === 400
+            ? 'Escolha uma data entre hoje e os próximos 60 dias.'
+            : 'Não foi possível carregar os horários. Tente novamente.'
+        );
+      }
+    });
+  }
+
+  solicitarAgendamento(): void {
+    this.erroEnvio.set(null);
+    if (this.agendamentoForm.invalid) {
+      this.agendamentoForm.markAllAsTouched();
+      return;
+    }
+    const v = this.agendamentoForm.getRawValue();
+    this.enviando.set(true);
+    this.agendamentos
+      .solicitar({
+        fullName: v.fullName.trim().replace(/\s+/g, ' '),
+        email: v.email.trim(),
+        phone: v.phone,
+        serviceType: v.serviceType,
+        description: v.description.trim(),
+        date: v.date,
+        time: v.time,
+        website: v.website
+      })
+      .subscribe({
+        next: () => {
+          this.enviando.set(false);
+          const [, mes, dia] = v.date.split('-');
+          this.confirmado.set({ dia: `${dia}/${mes}`, hora: v.time });
+        },
+        error: (e: HttpErrorResponse) => {
+          this.enviando.set(false);
+          if (e.status === 409) {
+            this.agendamentoForm.controls.time.setValue('');
+            this.carregarHorarios(v.date);
+            this.erroEnvio.set('Esse horário acabou de ser reservado. Escolha outro horário disponível.');
+          } else if (e.status === 0) {
+            this.erroEnvio.set('Sem conexão com o servidor. Verifique sua internet e tente novamente.');
+          } else {
+            this.erroEnvio.set('Não foi possível enviar sua solicitação. Tente novamente ou fale com o Miguel pelo WhatsApp.');
+          }
+        }
+      });
+  }
+
+  novaSolicitacao(): void {
+    this.confirmado.set(null);
+    this.erroEnvio.set(null);
+    this.horarios.set([]);
+    this.agendamentoForm.reset();
+  }
+
+  // Card de serviço: rola até o formulário, já com o serviço escolhido, e foca o primeiro campo vazio
+  agendarServico(tipo: string, evento: Event): void {
+    evento.preventDefault();
+    if (this.confirmado()) this.novaSolicitacao();
+    this.agendamentoForm.controls.serviceType.setValue(tipo);
+    this.viewportScroller.scrollToAnchor('agendar');
+
+    const cartao = this.cartaoAgendar()?.nativeElement;
+    if (!cartao) return;
+    const campos = ['fullName', 'email', 'phone', 'date'] as const;
+    const vazio = campos.find((c) => !this.agendamentoForm.controls[c].value) ?? 'fullName';
+    setTimeout(() => cartao.querySelector<HTMLElement>(`[formControlName="${vazio}"]`)?.focus({ preventScroll: true }), 400);
+  }
+
   constructor() {
+    // A landing é sempre clara, mesmo com o modo escuro ligado no sistema interno
+    const tema = inject(TemaService);
+    tema.forcarClaro.set(true);
+    inject(DestroyRef).onDestroy(() => tema.forcarClaro.set(false));
+
     // Como o header é fixo, os links com âncora descontam a altura dele para o título não ficar escondido
-    inject(ViewportScroller).setOffset(() => [0, this.header().nativeElement.offsetHeight]);
+    this.viewportScroller.setOffset(() => [0, this.header().nativeElement.offsetHeight]);
 
     // Caso a página já abra rolada (ex.: recarregar no meio da página)
     afterNextRender(() => this.verificarRolagem());

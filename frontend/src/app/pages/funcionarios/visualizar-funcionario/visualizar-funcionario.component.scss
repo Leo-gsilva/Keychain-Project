@@ -124,6 +124,7 @@
 
 .grade {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 
   &--2 {
@@ -222,7 +223,7 @@
   }
 
   .grade--2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .cartao__acoes {

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 
@@ -13,15 +13,13 @@ export interface ItemRequest {
   sellPrice: number;
   stock: number;
   minStock: number;
-  // TODO: quando o backend tiver estes campos, descomentar:
-  // category: string;
-  // unit: string;
+  // Opcionais: itens cadastrados antes desses campos vêm sem eles
+  category?: string;
+  unit?: string;
 }
 
 export interface Item extends ItemRequest {
   id: number;
-  // O backend ainda não devolve a categoria; quando devolver, a tela de estoque já usa.
-  category?: string;
 }
 
 export type NivelAlertaEstoque = 'LOW_STOCK' | 'OUT_OF_STOCK';
@@ -49,8 +47,22 @@ export class ItemService {
     return this.http.get<Item[]>(this.url);
   }
 
+  // O backend não tem GET /items/{id}; busca na lista (o estoque é pequeno)
+  buscar(id: number): Observable<Item | undefined> {
+    return this.listar().pipe(map((lista) => lista.find((i) => i.id === id)));
+  }
+
+  atualizar(id: number, item: ItemRequest): Observable<Item> {
+    return this.http.put<Item>(`${this.url}/${id}`, item);
+  }
+
   alertas(): Observable<AlertaEstoque[]>{
     return this.http.get<AlertaEstoque[]>(`${this.url}/alerts`);
+  }
+
+  // Entrada de mercadoria: soma a quantidade ao estoque atual, sem passar pela edição do item
+  repor(id: number, quantidade: number): Observable<Item> {
+    return this.http.patch<Item>(`${this.url}/${id}/restock`, { quantity: quantidade });
   }
 
   excluir(id: number): Observable<void> {

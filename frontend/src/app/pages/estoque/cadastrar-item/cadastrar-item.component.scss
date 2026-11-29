@@ -50,6 +50,7 @@
 
 .grade {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 
   &--3 {
@@ -138,7 +139,7 @@
 
 @media (max-width: 600px) {
   .grade--3 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .grade__largo {
     grid-column: auto;
@@ -151,4 +152,15 @@
       flex-direction: column-reverse;
     }
   }
+}
+/* Margem calculada (somente leitura) */
+.form-input--leitura {
+  display: flex;
+  align-items: center;
+  background-color: var(--cor-fundo-campo);
+  color: var(--cor-texto-2);
+}
+
+.margem--negativa {
+  color: var(--cor-perigo);
 }

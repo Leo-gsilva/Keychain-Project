@@ -39,7 +39,7 @@
     <p class="indicador__valor">
       @if (carregandoResumo()) { <app-pontos-carregando /> } @else { {{ emAberto() }} }
     </p>
-    <p class="indicador__texto">{{ r.inProgress }} em execução · {{ r.pending }} aguardando</p>
+    <p class="indicador__texto">{{ emExecucao() }} em execução · {{ aguardando() }} aguardando</p>
   </article>
 
   <article class="indicador indicador--destaque">

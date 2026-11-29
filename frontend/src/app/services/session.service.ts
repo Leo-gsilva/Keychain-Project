@@ -23,9 +23,10 @@ export class SessionService {
     return this.accountService.me().pipe(tap(account => this.user.set(account)));
   }
 
-  logout(): void {
+  // Sair: volta para a landing. Trocar de usuário: vai direto para o login.
+  logout(destino: '/' | '/login' = '/login'): void {
     this.auth.logout();
     this.user.set(null);
-    this.router.navigate(['/login']);
+    this.router.navigate([destino]);
   }
 }

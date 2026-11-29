@@ -57,12 +57,9 @@ public class Item {
     @Column(nullable = false)
     private Integer minStock;
 
+    // Categoria do catálogo (ex.: FECHADURAS); opcional para itens antigos
+    private String category;
 
-
-
-
-
-
-
-
+    // Unidade de medida do estoque (UN, PAR, CX, PCT, M); "UN" quando não informada
+    private String unit;
 }

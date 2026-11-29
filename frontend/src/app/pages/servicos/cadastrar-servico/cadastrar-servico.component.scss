@@ -64,6 +64,7 @@
 
 .grade {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 
   &--3 {
@@ -443,7 +444,7 @@
 
 @media (max-width: 900px) {
   .anexos-grade {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -451,7 +452,7 @@
   .grade--3,
   .grade--2,
   .fotos-grade {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .acoes {

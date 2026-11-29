@@ -44,6 +44,14 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
     BigDecimal sumItemsCost(@Param("status") SaleStatus status,
                             @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
+    // Ranking: cada linha [itemId, código, nome, unidades, faturamento]. Agrupa pelo id do item;
+    // código e nome vêm da venda (MAX só para escolher um, caso o item tenha sido renomeado)
+    @Query("SELECT si.itemId, MAX(si.itemCode), MAX(si.itemName), SUM(si.quantity), SUM(si.subtotal) FROM SaleItem si "
+            + "WHERE si.sale.status = :status AND si.sale.createdAt >= :from AND si.sale.createdAt < :to "
+            + "GROUP BY si.itemId ORDER BY SUM(si.subtotal) DESC")
+    List<Object[]> rankItems(@Param("status") SaleStatus status,
+                             @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
     // Atividade recente
     List<Sale> findAllByOrderByCreatedAtDesc(Pageable pageable);
 

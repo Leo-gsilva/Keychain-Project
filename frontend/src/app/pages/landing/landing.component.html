@@ -140,16 +140,17 @@
       <ul class="services__grid">
         @for (servico of servicos; track servico.nome; let i = $index) {
           <li [appReveal]="(i % 3) * 100">
-            <a class="services__card" [href]="servico.link" target="_blank" rel="noopener">
+            <a class="services__card" href="#agendar" (click)="agendarServico(servico.tipo, $event)"
+               [attr.aria-label]="'Agendar horário para ' + servico.nome">
               <span class="services__card-top">
                 <img class="services__icon" [src]="'assets/icons/' + servico.icone + '.svg'" alt="" />
-                <img class="services__arrow" src="assets/icons/arrow-up-right-muted.svg" alt="" />
               </span>
               <span class="services__info">
                 <strong>{{ servico.nome }}</strong>
                 <span class="text-body">{{ servico.descricao }}</span>
               </span>
               <small class="services__scope">{{ servico.escopo }}</small>
+              <span class="services__agendar">Agende seu horário <span aria-hidden="true">→</span></span>
             </a>
           </li>
         }
@@ -402,18 +403,121 @@
         <p class="text-note text-note--light">
           Orçamento, prazo e disponibilidade são confirmados antes da execução do serviço.
         </p>
+
+        <!-- WhatsApp fica embaixo do texto; a coluna da direita é só do agendamento -->
+        <div class="contact__card contact__card--whatsapp">
+          <h3>Fale com o Miguel pelo WhatsApp</h3>
+          <p>
+            Envie uma mensagem com a necessidade, o tipo de serviço e a região do imóvel. Vamos alinhar o atendimento pelo
+            WhatsApp.
+          </p>
+          <a class="btn btn-primary" [href]="whatsapp.orcamento" target="_blank" rel="noopener">
+            WhatsApp
+            <img class="btn-icon" src="assets/icons/arrow-up-right.svg" alt="" />
+          </a>
+        </div>
       </div>
 
-      <div class="contact__card" [appReveal]="150">
-        <h3>Fale com o Miguel pelo WhatsApp</h3>
-        <p>
-          Envie uma mensagem com a necessidade, o tipo de serviço e a região do imóvel. Vamos alinhar o atendimento pelo
-          WhatsApp.
-        </p>
-        <a class="btn btn-primary" [href]="whatsapp.orcamento" target="_blank" rel="noopener">
-          WhatsApp
-          <img class="btn-icon" src="assets/icons/arrow-up-right.svg" alt="" />
-        </a>
+      <div class="contact__cards">
+      <!-- Agendamento: o cliente escolhe um horário livre; o Miguel confirma por e-mail -->
+      <div class="contact__card agendar" id="agendar" #cartaoAgendar [appReveal]="150">
+        <h3>Agende seu horário</h3>
+
+        @if (confirmado(); as c) {
+          <div class="agendar__sucesso" role="status">
+            <p>
+              Recebemos sua solicitação para <strong>{{ c.dia }} às {{ c.hora }}</strong>.
+              Você vai receber um e-mail quando o Miguel confirmar.
+            </p>
+            <button type="button" class="btn btn-secondary" (click)="novaSolicitacao()">Fazer outra solicitação</button>
+          </div>
+        } @else {
+          <p>Escolha o serviço, a data e um horário livre. O Miguel confirma por e-mail.</p>
+
+          <form class="agendar__form" [formGroup]="agendamentoForm" (ngSubmit)="solicitarAgendamento()" novalidate>
+            <label class="form-field agendar__largo">
+              <span class="form-label">Nome e sobrenome *</span>
+              <input class="form-input" type="text" formControlName="fullName" autocomplete="name"
+                     [class.has-error]="invalidoAgendamento('fullName')" [attr.aria-invalid]="invalidoAgendamento('fullName')" />
+              @if (invalidoAgendamento('fullName')) { <span class="agendar__erro" role="alert">{{ mensagemAgendamento('fullName') }}</span> }
+            </label>
+
+            <label class="form-field">
+              <span class="form-label">E-mail *</span>
+              <input class="form-input" type="email" formControlName="email" autocomplete="email"
+                     [class.has-error]="invalidoAgendamento('email')" [attr.aria-invalid]="invalidoAgendamento('email')" />
+              @if (invalidoAgendamento('email')) { <span class="agendar__erro" role="alert">{{ mensagemAgendamento('email') }}</span> }
+            </label>
+
+            <label class="form-field">
+              <span class="form-label">Telefone *</span>
+              <input class="form-input" type="tel" inputmode="tel" formControlName="phone" autocomplete="tel"
+                     placeholder="(00) 00000-0000" (input)="aoDigitarTelefoneAgendamento($event)"
+                     [class.has-error]="invalidoAgendamento('phone')" [attr.aria-invalid]="invalidoAgendamento('phone')" />
+              @if (invalidoAgendamento('phone')) { <span class="agendar__erro" role="alert">{{ mensagemAgendamento('phone') }}</span> }
+            </label>
+
+            <label class="form-field agendar__largo">
+              <span class="form-label">Serviço *</span>
+              <select class="form-input agendar__select" formControlName="serviceType"
+                      [class.has-error]="invalidoAgendamento('serviceType')" [attr.aria-invalid]="invalidoAgendamento('serviceType')">
+                <option value="" disabled>Selecione o serviço</option>
+                @for (t of tiposAgendamento; track t.valor) { <option [value]="t.valor">{{ t.nome }}</option> }
+              </select>
+              @if (invalidoAgendamento('serviceType')) { <span class="agendar__erro" role="alert">{{ mensagemAgendamento('serviceType') }}</span> }
+            </label>
+
+            <label class="form-field agendar__largo">
+              <span class="form-label">Descrição</span>
+              <textarea class="form-input agendar__textarea" rows="2" formControlName="description" maxlength="500"
+                        placeholder="Conte rapidamente o que precisa (opcional)"></textarea>
+            </label>
+
+            <label class="form-field agendar__largo">
+              <span class="form-label">Data *</span>
+              <input class="form-input" type="date" formControlName="date" [min]="dataMinima" [max]="dataMaxima"
+                     (change)="aoEscolherData($event)"
+                     [class.has-error]="invalidoAgendamento('date')" [attr.aria-invalid]="invalidoAgendamento('date')" />
+              @if (invalidoAgendamento('date')) { <span class="agendar__erro" role="alert">{{ mensagemAgendamento('date') }}</span> }
+            </label>
+
+            @if (agendamentoForm.controls.date.value) {
+              <div class="form-field agendar__largo" role="group" aria-label="Horários disponíveis">
+                <span class="form-label">Horário *</span>
+                @if (carregandoHorarios()) {
+                  <p class="agendar__info">Carregando horários…</p>
+                } @else if (erroHorarios()) {
+                  <p class="agendar__erro">{{ erroHorarios() }}</p>
+                } @else if (horarios().length === 0) {
+                  <p class="agendar__info">Nenhum horário livre nesse dia, escolha outra data.</p>
+                } @else {
+                  <div class="agendar__horarios">
+                    @for (h of horarios(); track h) {
+                      <button type="button" class="agendar__horario"
+                              [class.agendar__horario--ativo]="agendamentoForm.controls.time.value === h"
+                              [attr.aria-pressed]="agendamentoForm.controls.time.value === h"
+                              (click)="escolherHorario(h)">{{ h }}</button>
+                    }
+                  </div>
+                }
+                @if (invalidoAgendamento('time') && horarios().length > 0) {
+                  <span class="agendar__erro" role="alert">{{ mensagemAgendamento('time') }}</span>
+                }
+              </div>
+            }
+
+            <!-- Honeypot: invisível para pessoas; robôs costumam preencher -->
+            <input class="agendar__mel" type="text" formControlName="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+            @if (erroEnvio(); as msg) { <p class="agendar__erro agendar__largo" role="alert">{{ msg }}</p> }
+
+            <button class="btn btn-primary agendar__largo" type="submit" [disabled]="enviando()">
+              {{ enviando() ? 'Enviando…' : 'Solicitar agendamento' }}
+            </button>
+          </form>
+        }
+      </div>
+
       </div>
     </div>
   </section>

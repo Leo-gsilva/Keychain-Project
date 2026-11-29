@@ -1,5 +1,6 @@
 package br.com.senac.backend.service;
 
+import br.com.senac.backend.models.HistoryType;
 import br.com.senac.backend.models.PaymentMethod;
 import br.com.senac.backend.models.SaleStatus;
 import br.com.senac.backend.models.entities.Account;
@@ -29,6 +30,7 @@ public class SaleService {
     private final SaleRepository repoS;
     private final ItemRepository repoI;
     private final AccountRepository repoA;
+    private final HistoryService history;
 
     // Tudo numa transação: se um item não tiver estoque, nenhum estoque é baixado
     @Transactional
@@ -89,8 +91,13 @@ public class SaleService {
         sale.setStatus(SaleStatus.COMPLETED);
         sale.setCreatedAt(LocalDateTime.now());
         sale.setSeller(seller);
+        sale.setResponsibleId(req.getResponsibleId());
+        sale.setResponsibleName(history.responsibleName(req.getResponsibleId()));
 
-        return repoS.save(sale);
+        Sale saved = repoS.save(sale);
+        history.record(HistoryType.SALE, saved.getId(), "CREATED",
+                "Venda registrada · " + saved.getItems().size() + " item(ns) · total R$ " + saved.getTotal());
+        return saved;
     }
 
     // Edita uma venda concluída: devolve ao estoque o que foi vendido antes e baixa de novo pelos itens novos.
@@ -176,8 +183,12 @@ public class SaleService {
         sale.setDiscount(discount);
         sale.setTotal(subtotal.subtract(discount));
         sale.setObservations(blankToNull(req.getObservations()));
+        sale.setResponsibleId(req.getResponsibleId());
+        sale.setResponsibleName(history.responsibleName(req.getResponsibleId()));
 
-        return repoS.save(sale);
+        Sale saved = repoS.save(sale);
+        history.record(HistoryType.SALE, id, "UPDATED", "Venda editada · total R$ " + saved.getTotal());
+        return saved;
     }
 
     public List<Sale> findAll() {
@@ -205,6 +216,7 @@ public class SaleService {
 
         sale.setStatus(SaleStatus.CANCELED);
         sale.setCanceledAt(LocalDateTime.now());
+        history.record(HistoryType.SALE, id, "CANCELED", "Venda cancelada · itens devolvidos ao estoque");
         return repoS.save(sale);
     }
 

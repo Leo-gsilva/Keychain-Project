@@ -1,6 +1,7 @@
 import {Routes} from '@angular/router';
 
 import {roleGuard} from './guards/role.guard';
+import {guestGuard} from './guards/guest.guard';
 import {AppShellComponent} from './layouts/app-shell/app-shell.component';
 import {Role} from './services/account.service';
 
@@ -16,6 +17,7 @@ import {CadastrarServicoComponent} from './pages/servicos/cadastrar-servico/cada
 import {EditarServicoComponent} from './pages/servicos/editar-servico/editar-servico.component';
 import {VisualizarServicoComponent} from './pages/servicos/visualizar-servico/visualizar-servico.component';
 import {VendasComponent} from './pages/vendas/vendas/vendas.component';
+import {AgendamentosComponent} from './pages/agendamentos/agendamentos.component';
 import {NovaVendaComponent} from './pages/vendas/nova-venda/nova-venda.component';
 import {FuncionariosComponent} from './pages/funcionarios/funcionarios/funcionarios.component';
 import {CadastrarFuncionarioComponent} from './pages/funcionarios/cadastrar-funcionario/cadastrar-funcionario.component';
@@ -34,7 +36,7 @@ function area(path: string, role: Role, children: Routes): Routes[0] {
 
 export const routes: Routes = [
   {path: '', title: 'Miguel | Chaveiro & Oficina', component: LandingComponent},
-  {path: 'login', title: 'Login', component: LoginComponent},
+  {path: 'login', title: 'Login', component: LoginComponent, canActivate: [guestGuard]},
 
   // ÁREA DO FUNCIONÁRIO
   area('funcionario', 'EMPLOYEE', [
@@ -44,6 +46,8 @@ export const routes: Routes = [
 
     {path: 'estoque', title: 'Estoque | Miguel', component: EstoqueComponent},
     {path: 'estoque/novo', title: 'Cadastrar item | Miguel', component: CadastrarItemComponent},
+    {path: 'estoque/:id', title: 'Visualizar item | Miguel', component: CadastrarItemComponent, data: {modo: 'visualizar'}},
+    {path: 'estoque/:id/editar', title: 'Editar item | Miguel', component: CadastrarItemComponent, data: {modo: 'editar'}},
 
     {path: 'servicos', title: 'Serviços | Miguel', component: ServicosComponent},
     {path: 'servicos/novo', title: 'Cadastrar serviço | Miguel', component: CadastrarServicoComponent},
@@ -52,6 +56,7 @@ export const routes: Routes = [
     {path: 'servicos/:id/editar', title: 'Editar serviço | Miguel', component: EditarServicoComponent},
 
     {path: 'vendas', title: 'Vendas | Miguel', component: VendasComponent},
+    {path: 'agendamentos', title: 'Agendamentos | Miguel', component: AgendamentosComponent},
     {path: 'vendas/nova', title: 'Nova venda | Miguel', component: NovaVendaComponent},
     {path: 'vendas/:id', title: 'Visualizar venda | Miguel', component: NovaVendaComponent, data: {modo: 'visualizar'}},
     {path: 'vendas/:id/editar', title: 'Editar venda | Miguel', component: NovaVendaComponent, data: {modo: 'editar'}},
@@ -71,6 +76,8 @@ export const routes: Routes = [
 
     {path: 'estoque', title: 'Estoque | Miguel', component: EstoqueComponent},
     {path: 'estoque/novo', title: 'Cadastrar item | Miguel', component: CadastrarItemComponent},
+    {path: 'estoque/:id', title: 'Visualizar item | Miguel', component: CadastrarItemComponent, data: {modo: 'visualizar'}},
+    {path: 'estoque/:id/editar', title: 'Editar item | Miguel', component: CadastrarItemComponent, data: {modo: 'editar'}},
 
     {path: 'servicos', title: 'Serviços | Miguel', component: ServicosComponent},
     {path: 'servicos/novo', title: 'Cadastrar serviço | Miguel', component: CadastrarServicoComponent},
@@ -79,6 +86,7 @@ export const routes: Routes = [
     {path: 'servicos/:id/editar', title: 'Editar serviço | Miguel', component: EditarServicoComponent},
 
     {path: 'vendas', title: 'Vendas | Miguel', component: VendasComponent},
+    {path: 'agendamentos', title: 'Agendamentos | Miguel', component: AgendamentosComponent},
     {path: 'vendas/nova', title: 'Nova venda | Miguel', component: NovaVendaComponent},
     {path: 'vendas/:id', title: 'Visualizar venda | Miguel', component: NovaVendaComponent, data: {modo: 'visualizar'}},
     {path: 'vendas/:id/editar', title: 'Editar venda | Miguel', component: NovaVendaComponent, data: {modo: 'editar'}},

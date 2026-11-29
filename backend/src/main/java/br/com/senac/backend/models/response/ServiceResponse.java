@@ -36,4 +36,6 @@ public class ServiceResponse {
     private List<ServiceItem> items;
     // Soma do custo das peças e materiais usados
     private BigDecimal materialsCost;
+    private Integer responsibleId;
+    private String responsibleName;
 }

@@ -19,6 +19,8 @@ export interface NovaVenda {
   installments: number;
   discount: number;
   observations: string | null;
+  /** Encarregado pelo atendimento; nulo = "Funcionário disponível". */
+  responsibleId?: number | null;
   items: { itemId: number; quantity: number }[];
 }
 
@@ -48,6 +50,8 @@ export interface Venda {
   createdAt: string;
   canceledAt: string | null;
   sellerName: string;
+  responsibleId: number | null;
+  responsibleName: string | null;
   items: ItemVenda[];
 }
 

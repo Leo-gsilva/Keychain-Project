@@ -68,6 +68,13 @@ public class DemoDataSeeder {
     private record Part(String code, String name, String brand, String description, String cost, String price,
                         int stock, int minStock, int weight, int maxQty) {}
 
+    // Categoria do item pelo prefixo do código (mesmos valores usados no front)
+    private static final Map<String, String> CATEGORY_BY_PREFIX = Map.of(
+            "CHV", "CHAVES_VIRGENS", "AUT", "CHAVES_AUTOMOTIVAS", "CTR", "CONTROLES_REMOTOS",
+            "FCH", "FECHADURAS", "CIL", "CILINDROS_MIOLOS", "CAD", "CADEADOS",
+            "PCS", "PECAS_REPOSICAO", "BAT", "BATERIAS_PILHAS", "ACE", "ACESSORIOS",
+            "FER", "FERRAMENTAS_INSUMOS");
+
     private static final List<Part> CATALOG = List.of(
             // Chaves virgens
             new Part("CHV-001", "Chave Yale simples", "Silca", "Chave virgem para cópia, perfil Yale", "1.20", "5.00", 148, 40, 10, 4),
@@ -218,6 +225,8 @@ public class DemoDataSeeder {
             item.setSellPrice(new BigDecimal(part.price()));
             item.setStock(SIMULATION_STOCK);
             item.setMinStock(part.minStock());
+            item.setCategory(CATEGORY_BY_PREFIX.getOrDefault(part.code().split("-")[0], "OUTROS"));
+            item.setUnit("UN");
             byCode.put(part.code(), items.save(item));
         }
         return byCode;

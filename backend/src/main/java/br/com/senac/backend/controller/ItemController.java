@@ -1,6 +1,7 @@
 package br.com.senac.backend.controller;
 
 import br.com.senac.backend.models.entities.Item;
+import br.com.senac.backend.models.request.RestockRequest;
 import br.com.senac.backend.models.response.StockAlertResponse;
 import br.com.senac.backend.service.ItemService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -86,6 +87,20 @@ public class ItemController {
     @PutMapping("/{id}")
     public Item update(@PathVariable Long id, @Valid @RequestBody Item data) {
         return service.update(id, data);
+    }
+
+    @Operation(summary = "Repor estoque",
+            description = "Soma `quantity` ao estoque atual do item (entrada de mercadoria). "
+                    + "Não altera preços nem outros dados do cadastro.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Estoque atualizado; devolve o item"),
+            @ApiResponse(responseCode = "400", description = "Quantidade ausente, zero ou negativa", content = @Content),
+            @ApiResponse(responseCode = "401", description = "Usuário não está logado", content = @Content),
+            @ApiResponse(responseCode = "404", description = "Item não encontrado", content = @Content)
+    })
+    @PatchMapping("/{id}/restock")
+    public Item restock(@PathVariable Long id, @Valid @RequestBody RestockRequest req) {
+        return service.restock(id, req.getQuantity());
     }
 
     @Operation(summary = "Excluir item")

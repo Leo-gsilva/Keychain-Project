@@ -52,6 +52,18 @@ public class AccountController {
                 return service.findAll();
         }
 
+        // Lista curta (id, nome, perfil) para escolher o encarregado em agendamentos, vendas e serviços
+        public record StaffMember(Integer id, String name, String role) {}
+
+        @Operation(summary = "Equipe", description = "Id, nome e perfil de todas as contas, para escolher o encarregado. Qualquer usuário logado.")
+        @GetMapping("/staff")
+        public List<StaffMember> staff() {
+                return service.findAll().stream()
+                                .map(a -> new StaffMember(a.getId(), a.getName(), a.getRole().name()))
+                                .sorted(java.util.Comparator.comparing(StaffMember::name, String.CASE_INSENSITIVE_ORDER))
+                                .toList();
+        }
+
         @Operation(summary = "Ver minha conta", description = "Devolve a conta do usuário logado, identificada pelo token.")
         @ApiResponses({
                         @ApiResponse(responseCode = "200", description = "Dados da conta logada"),

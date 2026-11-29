@@ -11,13 +11,10 @@ import {
   numeroServico,
   ordenarAlertas,
   servicosEmAberto,
-  previsaoCurta,
-  previsaoExtenso,
   primeiroNome
 } from '../../../utils/home';
 import { STATUS_SERVICO, TIPOS_SERVICO } from '../../../utils/servico-rotulos';
 
-const LIMITE_SERVICOS = 8;
 const LIMITE_ALERTAS = 3;
 
 /**
@@ -44,8 +41,17 @@ export class HomeFuncionarioComponent implements OnInit {
   readonly carregandoServicos = signal(true);
   readonly erroServicos = signal<string | null>(null);
 
-  readonly servicosVisiveis = computed(() => this.servicos().slice(0, LIMITE_SERVICOS));
-  readonly servicosOcultos = computed(() => Math.max(0, this.servicos().length - LIMITE_SERVICOS));
+  // Serviços concluídos em que a pessoa logada foi a encarregada, nos últimos 30 dias (pela data de contratação)
+  private readonly concluidos = signal<Servico[]>([]);
+  readonly meusRealizados = computed(() => {
+    const meuId = this.session.user()?.id;
+    const inicio = new Date();
+    inicio.setDate(inicio.getDate() - 29);
+    const desde = dataIso(inicio);
+    return this.concluidos()
+      .filter((s) => s.responsibleId === meuId && s.hiringDate >= desde)
+      .sort((a, b) => b.id - a.id);
+  });
 
 // Seleciona o primeiro serviço em aberto com atendimento no endereço do cliente.
 
@@ -63,6 +69,7 @@ export class HomeFuncionarioComponent implements OnInit {
     this.servicosService.listar().subscribe({
       next: (lista) => {
         this.servicos.set(servicosEmAberto(lista));
+        this.concluidos.set(lista.filter((s) => s.status === 'COMPLETED'));
         this.carregandoServicos.set(false);
       },
       error: () => {
@@ -96,12 +103,8 @@ export class HomeFuncionarioComponent implements OnInit {
     return STATUS_SERVICO.find((s) => s.valor === valor)?.nome ?? '—';
   }
 
-  previsao(iso: string | null): string {
-    return previsaoCurta(iso);
-  }
-
-  previsaoExtensa(iso: string | null): string {
-    return previsaoExtenso(iso);
+  moeda(valor: number): string {
+    return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   }
 
   // Quantas unidades faltam para chegar ao mínimo

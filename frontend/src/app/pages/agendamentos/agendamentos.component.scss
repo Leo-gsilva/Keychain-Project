@@ -1,0 +1,471 @@
+.cabecalho {
+  margin-bottom: 24px;
+}
+
+.titulo {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.subtitulo {
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--cor-texto-2);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// Mesma seta dos selects das outras telas
+.form-select {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23252a2c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  cursor: pointer;
+}
+
+:host-context([data-tema='escuro']) .form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ecebe6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* ---------- Pedidos do site ---------- */
+.pedidos {
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border: 1px solid var(--cor-principal-1);
+  border-radius: var(--raio-medio, 12px);
+  background-color: var(--cor-alerta-suave);
+
+  &__topo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__titulo {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  &__selo {
+    min-width: 24px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background-color: var(--cor-principal-1);
+    color: var(--cor-principal-2);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  &__texto {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--cor-texto-2);
+  }
+
+  &__lista {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+}
+
+.pedido {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--cor-borda-1);
+  border-radius: var(--raio-pequeno);
+  background-color: var(--cor-fundo-4);
+
+  &__quando {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--cor-texto-1);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    strong {
+      font-size: 17px;
+    }
+
+    span {
+      font-size: 12px;
+      color: var(--cor-texto-2);
+    }
+
+    &:hover span {
+      text-decoration: underline;
+    }
+  }
+
+  &__info {
+    min-width: 0;
+  }
+
+  &__cliente {
+    font-weight: 600;
+
+    span {
+      font-weight: 400;
+      color: var(--cor-texto-2);
+    }
+  }
+
+  &__contato,
+  &__descricao {
+    margin-top: 2px;
+    font-size: 13px;
+    color: var(--cor-texto-2);
+    overflow-wrap: anywhere;
+  }
+
+  &__acoes {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  &__confirmar {
+    padding-block: 8px;
+    font-size: 13px;
+  }
+}
+
+/* ---------- Navegação entre dias ---------- */
+.dia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+
+  &__navegacao {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  &__seta {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border: 1px solid var(--cor-borda-1);
+    border-radius: var(--raio-pequeno);
+    background-color: var(--cor-fundo-4);
+    color: var(--cor-texto-1);
+    font-size: 20px;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--cor-principal-1);
+    }
+  }
+
+  &__rotulo {
+    min-width: 0;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  &__acoes {
+    display: flex;
+    gap: 8px;
+  }
+
+  &__campo {
+    width: auto;
+    height: 40px;
+  }
+
+  &__hoje {
+    height: 40px;
+  }
+}
+
+/* ---------- Resumo ---------- */
+.resumo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--cor-texto-2);
+
+  strong {
+    color: var(--cor-texto-1);
+  }
+
+  &__alerta strong {
+    color: var(--cor-alerta);
+  }
+}
+
+.aviso-erro,
+.aviso-ok {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border-radius: var(--raio-pequeno);
+  font-size: 14px;
+}
+
+.aviso-erro {
+  background-color: var(--cor-perigo-suave);
+  color: var(--cor-perigo);
+}
+
+.aviso-ok {
+  background-color: var(--cor-concluido-suave);
+  color: var(--cor-concluido);
+}
+
+/* ---------- Horários ---------- */
+// Duas colunas lado a lado; a ordem desce pela coluna da esquerda e continua na da direita
+.agenda {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(9, auto);
+  grid-auto-flow: column;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Cartão de cada horário: hora + cliente em cima; encarregado e ações embaixo
+.horario {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  min-height: 64px;
+  margin-bottom: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--cor-borda-1);
+  border-radius: var(--raio-pequeno);
+  background-color: var(--cor-fundo-4);
+
+  &--ocupado {
+    background-color: var(--cor-fundo-campo);
+    box-shadow: inset 3px 0 0 var(--cor-principal-1);
+  }
+
+  &--pendente {
+    box-shadow: inset 3px 0 0 var(--cor-alerta);
+    border-style: dashed;
+  }
+
+  &--passado {
+    opacity: 0.55;
+  }
+
+  &__selo {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background-color: var(--cor-alerta-suave);
+    color: var(--cor-alerta);
+    font-size: 11px;
+    font-weight: 600;
+    vertical-align: middle;
+  }
+
+  &__hora {
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__info {
+    grid-column: 2 / 4;
+    min-width: 0;
+  }
+
+  &__cliente {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__detalhe {
+    margin-top: 2px;
+    overflow: hidden;
+    font-size: 13px;
+    color: var(--cor-texto-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__encarregado {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  &__select {
+    width: 100%;
+    min-width: 0;
+    height: 38px;
+    font-size: 13px;
+
+    &--vazio {
+      border-style: dashed;
+      color: var(--cor-alerta);
+    }
+  }
+
+  &__acoes {
+    grid-column: 3;
+    display: flex;
+    gap: 14px;
+  }
+
+  &__livre {
+    font-size: 14px;
+    color: var(--cor-texto-2);
+  }
+
+  &__agendar {
+    justify-self: end;
+    padding-block: 6px;
+    font-size: 13px;
+  }
+}
+
+.acao {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--cor-principal-1-hover);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &--perigo {
+    color: var(--cor-perigo);
+  }
+}
+
+/* ---------- Diálogo ---------- */
+.modal {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 1px solid var(--cor-borda-1);
+  border-radius: var(--raio-medio, 12px);
+  background-color: var(--cor-fundo-4);
+  color: var(--cor-texto-1);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+
+  &::backdrop {
+    background-color: rgba(18, 21, 23, 0.6);
+  }
+
+  &__corpo {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+  }
+
+  &__titulo {
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  &__quando {
+    margin-top: -10px;
+    font-size: 14px;
+    color: var(--cor-texto-2);
+  }
+
+  &__botoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+
+  // O histórico dentro do diálogo fica mais compacto
+  app-historico {
+    display: block;
+    margin-top: -8px;
+  }
+}
+
+/* ---------- Tablet e celular ---------- */
+@media (max-width: 900px) {
+  .pedidos {
+    padding: 16px;
+  }
+
+  .pedido {
+    grid-template-columns: 64px minmax(0, 1fr);
+
+    &__acoes {
+      grid-column: 2;
+    }
+  }
+
+  .titulo {
+    font-size: 30px;
+  }
+
+  // Uma coluna só, na ordem dos horários
+  .agenda {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-flow: row;
+  }
+
+  .horario {
+    grid-template-columns: 48px minmax(0, 1fr);
+
+    &__encarregado,
+    &__acoes {
+      grid-column: 2;
+    }
+
+    &__info {
+      grid-column: 2;
+    }
+  }
+
+  .dia {
+    &__acoes {
+      width: 100%;
+    }
+
+    &__campo {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+}

@@ -7,6 +7,8 @@ import br.com.senac.backend.models.entities.SaleItem;
 import br.com.senac.backend.models.entities.ServiceOrder;
 import br.com.senac.backend.models.response.ActivityResponse;
 import br.com.senac.backend.models.response.MetricsResponse;
+import br.com.senac.backend.models.ServiceType;
+import br.com.senac.backend.models.response.RankingResponse;
 import br.com.senac.backend.repository.SaleRepository;
 import br.com.senac.backend.repository.ServiceOrderRepository;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +53,34 @@ public class MetricsService {
                 new MetricsResponse.TotalMetrics(revenue, partsCost, revenue.subtract(partsCost));
 
         return new MetricsResponse(start, end, services, sales, totals);
+    }
+
+    // Itens mais vendidos e serviços mais realizados nos últimos `days` dias (contando hoje).
+    // Só entram vendas e serviços concluídos, com as mesmas datas do resumo
+    public RankingResponse ranking(int days) {
+        if (days < 1 || days > 365) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Days must be between 1 and 365");
+        }
+        LocalDate end = LocalDate.now();
+        LocalDate start = end.minusDays(days - 1L);
+
+        List<RankingResponse.ItemRank> items = repoV.rankItems(SaleStatus.COMPLETED,
+                        start.atStartOfDay(), end.plusDays(1).atStartOfDay())
+                .stream()
+                .map(row -> new RankingResponse.ItemRank((Long) row[0], (String) row[1], (String) row[2],
+                        ((Number) row[3]).longValue(), orZero((BigDecimal) row[4])))
+                .toList();
+
+        List<RankingResponse.ServiceRank> services = repoS.rankByType(ServiceStatus.COMPLETED, start, end)
+                .stream()
+                .map(row -> {
+                    ServiceType type = (ServiceType) row[0];
+                    return new RankingResponse.ServiceRank(type.name(), type.getDescription(),
+                            (Long) row[1], orZero((BigDecimal) row[2]));
+                })
+                .toList();
+
+        return new RankingResponse(start, end, items, services);
     }
 
     // Junta os últimos acontecimentos de serviços e vendas, do mais recente pro mais antigo

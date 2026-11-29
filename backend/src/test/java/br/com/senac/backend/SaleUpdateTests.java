@@ -111,7 +111,7 @@ class SaleUpdateTests {
     private Item newItem(int stock, String cost) {
         String code = UUID.randomUUID().toString().substring(0, 8);
         return items.save(new Item(null, code, "Peça " + code, "Marca", null,
-                new BigDecimal(cost), new BigDecimal("25.00"), stock, 0));
+                new BigDecimal(cost), new BigDecimal("25.00"), stock, 0, null, "UN"));
     }
 
     private int stock(Item item) {

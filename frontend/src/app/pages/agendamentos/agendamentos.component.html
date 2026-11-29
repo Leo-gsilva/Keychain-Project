@@ -1,0 +1,161 @@
+<div class="cabecalho">
+  <div>
+    <h1 class="titulo">Agendamentos</h1>
+    <p class="subtitulo">Horários de 30 minutos, das 9h às 18h. Defina quem fica encarregado de cada atendimento.</p>
+  </div>
+</div>
+
+<!-- Pedidos feitos pelo cliente no site, esperando confirmação -->
+@if (pendentes().length > 0) {
+<section class="pedidos" aria-labelledby="titulo-pedidos">
+  <header class="pedidos__topo">
+    <h2 class="pedidos__titulo" id="titulo-pedidos">Pedidos do site para confirmar</h2>
+    <span class="pedidos__selo">{{ pendentes().length }}</span>
+  </header>
+  <p class="pedidos__texto">Ao confirmar, o cliente recebe um e-mail com a data e o horário. Recusar libera o horário.</p>
+
+  <ul class="pedidos__lista">
+    @for (p of pendentes(); track p.id) {
+    <li class="pedido">
+      <button type="button" class="pedido__quando" (click)="irPara(p.date)" [attr.aria-label]="'Ver o dia ' + dataBr(p.date) + ' na agenda'">
+        <strong>{{ p.time.slice(0, 5) }}</strong>
+        <span>{{ diaCurto(p.date) }}</span>
+      </button>
+      <div class="pedido__info">
+        <p class="pedido__cliente">{{ p.clientName }} <span>· {{ nomeServico(p.serviceType) }}</span></p>
+        <p class="pedido__contato">{{ p.clientPhone }}@if (p.clientEmail) { · {{ p.clientEmail }} }</p>
+        @if (p.description) { <p class="pedido__descricao">{{ p.description }}</p> }
+      </div>
+      <div class="pedido__acoes">
+        <button type="button" class="btn btn-primary pedido__confirmar" [disabled]="confirmando() === p.id" (click)="confirmar(p)">
+          {{ confirmando() === p.id ? 'Confirmando…' : 'Confirmar' }}
+        </button>
+        <button type="button" class="acao acao--perigo" (click)="recusar(p)">Recusar</button>
+      </div>
+    </li>
+    }
+  </ul>
+</section>
+}
+
+<!-- Navegação entre os dias -->
+<div class="dia">
+  <div class="dia__navegacao">
+    <button type="button" class="dia__seta" aria-label="Dia anterior" (click)="mudarDia(-1)">‹</button>
+    <p class="dia__rotulo">{{ rotuloData() }}</p>
+    <button type="button" class="dia__seta" aria-label="Próximo dia" (click)="mudarDia(1)">›</button>
+  </div>
+  <div class="dia__acoes">
+    @if (data() !== hojeIso) {
+      <button type="button" class="btn btn-secondary dia__hoje" (click)="irPara(hojeIso)">Hoje</button>
+    }
+    <input class="form-input dia__campo" type="date" aria-label="Escolher data" [value]="data()" (change)="aoEscolherData($event)" />
+  </div>
+</div>
+
+<!-- Resumo do dia -->
+<section class="resumo" aria-label="Resumo do dia">
+  <p><strong>{{ ocupados() }}</strong> agendados</p>
+  <p><strong>{{ livres() }}</strong> livres</p>
+  <p [class.resumo__alerta]="semEncarregado() > 0"><strong>{{ semEncarregado() }}</strong> sem encarregado</p>
+</section>
+
+@if (erro()) { <p class="aviso-erro" role="alert">{{ erro() }}</p> }
+@if (aviso()) { <p class="aviso-ok" role="status">{{ aviso() }}</p> }
+
+<!-- Horários do dia -->
+<ol class="agenda" [attr.aria-busy]="carregando()">
+  @for (h of horarios(); track h.hora) {
+    <li class="horario" [class.horario--ocupado]="h.agendamento" [class.horario--pendente]="h.agendamento && pendente(h.agendamento)" [class.horario--passado]="h.passado">
+      <span class="horario__hora">{{ h.hora }}</span>
+
+      @if (h.agendamento; as a) {
+        <div class="horario__info">
+          <p class="horario__cliente">
+            {{ a.clientName }}
+            @if (pendente(a)) { <span class="horario__selo">Aguardando confirmação</span> }
+          </p>
+          @if (a.description || a.clientPhone) {
+            <p class="horario__detalhe">{{ a.description }}@if (a.description && a.clientPhone) { · }{{ a.clientPhone }}</p>
+          }
+        </div>
+
+        <div class="horario__encarregado">
+          <label class="sr-only" [attr.for]="'enc-' + a.id">Encarregado das {{ h.hora }}</label>
+          <select class="form-input form-select horario__select" [id]="'enc-' + a.id"
+                  [class.horario__select--vazio]="a.responsibleId === null"
+                  (change)="aoTrocarEncarregado(a, $event)">
+            <option value="" [selected]="a.responsibleId === null">{{ disponivel }}</option>
+            @for (m of equipe.membros(); track m.id) {
+              <option [value]="m.id" [selected]="m.id === a.responsibleId">
+                {{ m.name }}{{ m.role === 'ADMINISTRATOR' ? ' (Administrador)' : '' }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="horario__acoes">
+          @if (pendente(a)) {
+            <button type="button" class="acao" [disabled]="confirmando() === a.id" (click)="confirmar(a)">Confirmar</button>
+          }
+          <button type="button" class="acao" (click)="abrirEdicao(a)">Editar</button>
+          <button type="button" class="acao acao--perigo" (click)="cancelar(a)">Cancelar</button>
+        </div>
+      } @else {
+        <p class="horario__livre">{{ h.passado ? 'Sem agendamento' : 'Livre' }}</p>
+        @if (!h.passado) {
+          <button type="button" class="btn btn-secondary horario__agendar" (click)="abrirNovo(h.hora)">+ Agendar</button>
+        }
+      }
+    </li>
+  }
+</ol>
+
+<!-- Agendar / editar -->
+<dialog #dialogo class="modal" aria-labelledby="titulo-modal" (close)="editando.set(null)">
+  <form class="modal__corpo" [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+    <h2 class="modal__titulo" id="titulo-modal">{{ editando() ? 'Editar agendamento' : 'Novo agendamento' }}</h2>
+    <p class="modal__quando">{{ dataBr(data()) }} · {{ horaDialogo() }}</p>
+
+    <label class="form-field">
+      <span class="form-label">Cliente *</span>
+      <input class="form-input" type="text" formControlName="clientName" placeholder="Nome do cliente"
+             [class.form-input--erro]="invalido('clientName')" />
+      @if (invalido('clientName')) { <span class="erro-campo" role="alert">Informe o nome do cliente.</span> }
+    </label>
+
+    <label class="form-field">
+      <span class="form-label">Telefone</span>
+      <input class="form-input" type="tel" inputmode="tel" formControlName="clientPhone" placeholder="(00) 00000-0000"
+             (input)="aoDigitarTelefone($event)" />
+    </label>
+
+    <label class="form-field">
+      <span class="form-label">O que vai ser feito</span>
+      <input class="form-input" type="text" formControlName="description" placeholder="Ex.: Cópia de 3 chaves" />
+    </label>
+
+    <label class="form-field">
+      <span class="form-label">Encarregado pelo atendimento</span>
+      <select class="form-input form-select" formControlName="responsibleId">
+        <option value="">{{ disponivel }}</option>
+        @for (m of equipe.membros(); track m.id) {
+          <option [value]="m.id">{{ m.name }}{{ m.role === 'ADMINISTRATOR' ? ' (Administrador)' : '' }}</option>
+        }
+      </select>
+    </label>
+
+    @if (erroDialogo()) { <p class="aviso-erro" role="alert">{{ erroDialogo() }}</p> }
+
+    @if (editando(); as a) {
+      <app-historico tipo="APPOINTMENT" [registroId]="a.id" />
+    }
+
+    <div class="modal__botoes">
+      <button type="button" class="btn btn-secondary" (click)="fecharDialogo()">Fechar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="salvando()">
+        {{ salvando() ? 'Salvando...' : (editando() ? 'Salvar alterações' : 'Agendar') }}
+      </button>
+    </div>
+  </form>
+</dialog>

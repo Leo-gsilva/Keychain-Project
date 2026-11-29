@@ -95,6 +95,10 @@
         <dt class="dado__rotulo">Forma de pagamento</dt>
         <dd class="dado__valor">{{ nomeFormaPagamento(s.paymentMethod) }}</dd>
       </div>
+      <div class="dado">
+        <dt class="dado__rotulo">Encarregado</dt>
+        <dd class="dado__valor">{{ s.responsibleName ?? funcionarioDisponivel }}</dd>
+      </div>
     </dl>
 
     <p class="faixa-info">{{ avisoPagamento() }}</p>
@@ -190,6 +194,8 @@
     <p class="faixa-info">Nenhum arquivo vinculado a esta ordem. Use Editar para adicionar fotos e documentos.</p>
     }
   </section>
+
+  <app-historico tipo="SERVICE" [registroId]="s.id" />
 
   <!-- ===== Ações ===== -->
   <footer class="acoes">

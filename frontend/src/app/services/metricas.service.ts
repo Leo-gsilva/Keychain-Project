@@ -67,6 +67,29 @@ export interface Atividade {
   amount: number; // valor pago do serviço ou total da venda
 }
 
+/** Ranking dos últimos N dias (GET /metrics/ranking). Listas completas, do maior faturamento para o menor. */
+export interface RankingItem {
+  itemId: number;
+  itemCode: string;
+  itemName: string;
+  quantity: number; // unidades vendidas (vendas concluídas)
+  revenue: number;
+}
+
+export interface RankingServico {
+  serviceType: string;
+  description: string;
+  count: number; // serviços concluídos desse tipo
+  revenue: number;
+}
+
+export interface Ranking {
+  start: string;
+  end: string;
+  items: RankingItem[];
+  services: RankingServico[];
+}
+
 /** Indicadores (rotas /metrics do backend). Só ADMINISTRATOR tem acesso. */
 @Injectable({providedIn: 'root'})
 export class MetricasService {
@@ -80,6 +103,10 @@ export class MetricasService {
     if (fim) params = params.set('end', fim);
     return this.http.get<MetricasResumo>(this.url, {params});
   }
+  ranking(dias = 90): Observable<Ranking> {
+    return this.http.get<Ranking>(`${this.url}/ranking`, {params: new HttpParams().set('days', dias)});
+  }
+
   // NOVO: últimos acontecimentos (serviços e vendas), do mais recente para o mais antigo. Limite de 1 a 50
   atividade(limite = 10): Observable<Atividade[]> {
     return this.http.get<Atividade[]>(`${this.url}/activity`, {params: new HttpParams().set('limit', limite)});

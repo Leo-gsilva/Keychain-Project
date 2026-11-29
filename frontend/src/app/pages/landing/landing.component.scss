@@ -270,7 +270,7 @@
 
 @media (max-width: 900px) {
   .hero__content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 40px;
     padding-block: 40px 56px;
   }
@@ -334,7 +334,7 @@
 
 @media (max-width: 900px) {
   .about__content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 32px;
   }
 }
@@ -445,7 +445,7 @@
 
 @media (max-width: 600px) {
   .services__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -502,7 +502,7 @@
 
 @media (max-width: 900px) {
   .emergency__content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 32px;
   }
 }
@@ -605,7 +605,7 @@
 
 @media (max-width: 600px) {
   .gallery__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .gallery__photo {
@@ -676,7 +676,7 @@
 
 @media (max-width: 600px) {
   .steps__list {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -770,7 +770,7 @@
 
 @media (max-width: 900px) {
   .security__content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 40px;
   }
 
@@ -843,6 +843,12 @@
       line-height: 1.65;
       color: var(--cor-texto-2);
     }
+
+    // Dentro da coluna do texto (que alinha à esquerda), ocupa a largura toda
+    &--whatsapp {
+      align-self: stretch;
+      margin-top: auto;
+    }
   }
 }
 
@@ -853,7 +859,7 @@
   }
 
   .tips__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -924,7 +930,7 @@
 
 @media (max-width: 900px) {
   .faq__content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 40px;
   }
 }
@@ -1073,7 +1079,7 @@
 
 @media (max-width: 900px) {
   .location__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1102,7 +1108,8 @@
   &__content {
     display: grid;
     grid-template-columns: minmax(0, 550fr) minmax(0, 630fr);
-    align-items: start;
+    // As duas colunas com a mesma altura: o card do WhatsApp desce até o pé do card de agendamento
+    align-items: stretch;
     gap: 100px;
   }
 
@@ -1136,11 +1143,24 @@
     }
   }
 
+  // Coluna da direita: formulário de agendamento
+  &__cards {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+
+    > .contact__card {
+      flex: 1;
+    }
+  }
+
   &__card {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 20px;
+    min-width: 0;
     padding: 32px;
     border-radius: var(--raio-medio);
     background-color: var(--cor-fundo-1);
@@ -1160,8 +1180,13 @@
 
 @media (max-width: 900px) {
   .contact__content {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 48px;
+  }
+
+  // Empilhado não há o que alinhar: o card do WhatsApp volta a ficar logo abaixo do texto
+  .contact__card--whatsapp {
+    margin-top: 8px;
   }
 }
 
@@ -1233,5 +1258,133 @@
   .footer__bottom {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* =====================================================================
+   AGENDAMENTO (card da seção contato) e chamada nos cards de serviço
+   ===================================================================== */
+
+.services__agendar {
+  margin-top: auto;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--cor-principal-1-hover);
+}
+
+.agendar {
+  scroll-margin-top: 96px;
+  // Quando o card estica para acompanhar a coluna do lado, a sobra fica dividida em cima e embaixo do conteúdo
+  justify-content: center;
+
+  &__form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+  }
+
+  &__largo {
+    grid-column: 1 / -1;
+  }
+
+  // Botão de enviar: separado dos campos, largura toda e texto centralizado
+  button[type='submit'].agendar__largo {
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+    margin-top: 12px;
+  }
+
+  .form-field {
+    min-width: 0;
+  }
+
+  .form-input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  &__select {
+    appearance: none;
+    padding-right: 40px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23252a2c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    cursor: pointer;
+  }
+
+  &__textarea {
+    height: auto;
+    min-height: 64px;
+    padding-block: 10px;
+    resize: vertical;
+  }
+
+  &__horarios {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 8px;
+  }
+
+  &__horario {
+    padding: 8px 0;
+    border: 1px solid var(--cor-borda-1);
+    border-radius: var(--raio-pequeno);
+    background-color: var(--cor-fundo-4);
+    color: var(--cor-texto-1);
+    font: inherit;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+
+    &:hover {
+      border-color: var(--cor-principal-1);
+    }
+
+    &--ativo {
+      border-color: var(--cor-principal-1);
+      background-color: var(--cor-principal-1);
+      color: var(--cor-principal-2);
+      font-weight: 600;
+    }
+  }
+
+  &__info {
+    font-size: 14px;
+    color: var(--cor-texto-2);
+  }
+
+  &__erro {
+    font-size: 13px;
+    color: var(--cor-perigo);
+  }
+
+  // Honeypot fora da tela
+  &__mel {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  &__sucesso {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+
+    p {
+      color: var(--cor-texto-1);
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .agendar__form {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

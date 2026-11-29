@@ -4,7 +4,7 @@ import {RouterLink} from '@angular/router';
 import {Subscription} from 'rxjs';
 import {IconeComponent, NomeIcone} from '../../../components/icone/icone.component';
 import {AlertaEstoque, ItemService} from '../../../services/item.service';
-import {Atividade, MetricasResumo, MetricasService} from '../../../services/metricas.service';
+import {Atividade, MetricasResumo, MetricasService, Ranking} from '../../../services/metricas.service';
 import {Servico, ServicoService} from '../../../services/servico.service';
 import {SessionService} from '../../../services/session.service';
 import {numeroParaTexto} from '../../../utils/dinheiro';
@@ -18,14 +18,28 @@ import {
   ordenarAlertas,
   servicosEmAberto,
   pluralizar,
-  previsaoCurta,
   primeiroNome
 } from '../../../utils/home';
 import {STATUS_SERVICO, TIPOS_SERVICO} from '../../../utils/servico-rotulos';
 
-const LIMITE_SERVICOS = 8;
 const LIMITE_ALERTAS = 4;
 const LIMITE_MOVIMENTOS = 3;
+const DIAS_RANKING = 90;
+const LIMITE_RANKING = 5;
+
+type OrdemRanking = 'quantidade' | 'faturamento';
+
+// Período dos indicadores: últimos N dias (contando hoje) ou um intervalo escolhido (de / até)
+type Periodo = 1 | 7 | 30 | 90 | 'personalizado';
+
+interface LinhaRanking {
+  id: string;
+  nome: string;
+  sub: string;
+  valor: string; // número principal, conforme a ordem escolhida
+  extra: string; // o outro número, menor
+  largura: number; // % da barra em relação ao primeiro colocado
+}
 
 interface Indicador {
   id: string;
@@ -63,13 +77,38 @@ export class HomeAdministradorComponent implements OnInit, OnDestroy {
 
   readonly nome = computed(() => primeiroNome(this.session.user()?.name));
 
-  // ---------- Dia dos indicadores ----------
+  // ---------- Período dos indicadores ----------
   readonly hojeIso = dataIso(new Date());
   readonly diaHoje = diaMes(this.hojeIso);
-  readonly dataSelecionada = signal(this.hojeIso);
-  readonly rotuloData = computed(() =>
-    this.dataSelecionada() === this.hojeIso ? `Hoje, ${this.diaHoje}` : dataBr(this.dataSelecionada())
-  );
+  readonly opcoesPeriodo: { valor: Periodo; rotulo: string }[] = [
+    {valor: 1, rotulo: 'Hoje'},
+    {valor: 7, rotulo: '7 dias'},
+    {valor: 30, rotulo: '30 dias'},
+    {valor: 90, rotulo: '90 dias'},
+    {valor: 'personalizado', rotulo: 'Personalizado'}
+  ];
+  // Abre nos últimos 30 dias: só "hoje" costuma vir vazio no começo do dia
+  readonly periodo = signal<Periodo>(30);
+  // Intervalo do "Personalizado" (começa nos últimos 30 dias para os campos não abrirem vazios)
+  readonly dataInicio = signal(this.diasAtras(29));
+  readonly dataFim = signal(this.hojeIso);
+
+  // Datas enviadas para GET /metrics
+  private readonly intervalo = computed(() => {
+    const p = this.periodo();
+    if (p === 'personalizado') return {inicio: this.dataInicio(), fim: this.dataFim()};
+    return {inicio: this.diasAtras(p - 1), fim: this.hojeIso};
+  });
+
+  // "de hoje", "dos últimos 7 dias", "de 01/11/2026 a 15/11/2026"... usado nos textos dos cards
+  readonly rotuloPeriodo = computed(() => {
+    const p = this.periodo();
+    if (p === 'personalizado') {
+      const {inicio, fim} = this.intervalo();
+      return inicio === fim ? `de ${dataBr(inicio)}` : `de ${dataBr(inicio)} a ${dataBr(fim)}`;
+    }
+    return p === 1 ? 'de hoje' : `dos últimos ${p} dias`;
+  });
 
   // ---------- Indicadores e ritmo (GET /metrics) ----------
   readonly resumo = signal<MetricasResumo | null>(null);
@@ -82,6 +121,7 @@ export class HomeAdministradorComponent implements OnInit, OnDestroy {
       const texto = this.erroResumo() ? 'Indisponível' : 'Carregando…';
       return [
         {id: 'realizados', rotulo: 'Serviços realizados', valor: '—', texto, icone: 'concluido'},
+        {id: 'vendas', rotulo: 'Vendas realizadas', valor: '—', texto, icone: 'carrinho'},
         {id: 'pendentes', rotulo: 'Serviços pendentes', valor: '—', texto, icone: 'relogio'},
         {id: 'faturamento', rotulo: 'Faturamento total', valor: '—', texto, icone: 'carteira'},
         {id: 'lucro', rotulo: 'Lucro estimado', valor: '—', texto, icone: 'carteira', destaque: true},
@@ -98,21 +138,33 @@ export class HomeAdministradorComponent implements OnInit, OnDestroy {
       vendas > 0
         ? `${s.completed} ${pluralizar(s.completed, 'serviço', 'serviços')} e ${vendas} ${pluralizar(vendas, 'venda', 'vendas')}`
         : `${s.completed} ${pluralizar(s.completed, 'serviço', 'serviços')}`;
-    const percentual = s.total > 0 ? Math.round((s.completed / s.total) * 100) : 0;
 
     return [
       {
         id: 'realizados',
         rotulo: 'Serviços realizados',
         valor: String(s.completed),
-        texto: `${percentual}% dos ${s.total} ${pluralizar(s.total, 'serviço', 'serviços')} do dia`,
+        texto:
+          s.completed > 0
+            ? `${moedaCurta(s.revenue)} faturados · ticket médio ${moedaCurta(s.revenue / s.completed)}`
+            : `Nenhum serviço concluído ${this.rotuloPeriodo()}`,
         icone: 'concluido'
+      },
+      {
+        id: 'vendas',
+        rotulo: 'Vendas realizadas',
+        valor: String(r.sales.completed),
+        texto:
+          r.sales.completed > 0
+            ? `${moedaCurta(r.sales.revenue)} vendidos · ticket médio ${moedaCurta(r.sales.revenue / r.sales.completed)}`
+            : `Nenhuma venda concluída ${this.rotuloPeriodo()}`,
+        icone: 'carrinho'
       },
       {
         id: 'pendentes',
         rotulo: 'Serviços pendentes',
-        valor: String(s.inProgress + s.pending),
-        texto: `${s.inProgress} em execução · ${s.pending} aguardando`,
+        valor: this.carregandoServicos() ? '—' : String(this.servicos().length),
+        texto: `${this.emExecucao()} em execução · ${this.aguardando()} aguardando`,
         icone: 'relogio'
       },
       {
@@ -140,19 +192,28 @@ export class HomeAdministradorComponent implements OnInit, OnDestroy {
     ];
   });
 
+  // O ritmo considera todos os serviços do período, inclusive os cancelados (o `total` do back não conta cancelados)
+  private readonly totalRitmo = computed(() => {
+    const s = this.resumo()?.services;
+    return s ? s.total + s.canceled : 0;
+  });
+
   readonly percentualConcluidas = computed(() => {
     const s = this.resumo()?.services;
-    return s && s.total > 0 ? Math.round((s.completed / s.total) * 100) : 0;
+    const total = this.totalRitmo();
+    return s && total > 0 ? Math.round((s.completed / total) * 100) : 0;
   });
 
   // Largura de cada trecho da barra "Ritmo da oficina" (em %)
   readonly barra = computed(() => {
     const s = this.resumo()?.services;
-    if (!s || s.total === 0) return {concluidas: 0, execucao: 0, aguardando: 0};
+    const total = this.totalRitmo();
+    if (!s || total === 0) return {concluidas: 0, execucao: 0, aguardando: 0, canceladas: 0};
     return {
-      concluidas: (s.completed / s.total) * 100,
-      execucao: (s.inProgress / s.total) * 100,
-      aguardando: (s.pending / s.total) * 100
+      concluidas: (s.completed / total) * 100,
+      execucao: (s.inProgress / total) * 100,
+      aguardando: (s.pending / total) * 100,
+      canceladas: (s.canceled / total) * 100
     };
   });
 
@@ -162,7 +223,8 @@ export class HomeAdministradorComponent implements OnInit, OnDestroy {
     return {
       concluidas: s ? String(s.completed) : '—',
       execucao: s ? String(s.inProgress) : '—',
-      aguardando: s ? String(s.pending) : '—'
+      aguardando: s ? String(s.pending) : '—',
+      canceladas: s ? String(s.canceled) : '—'
     };
   });
 
@@ -171,8 +233,6 @@ export class HomeAdministradorComponent implements OnInit, OnDestroy {
   readonly carregandoServicos = signal(true);
   readonly erroServicos = signal<string | null>(null);
 
-  readonly servicosVisiveis = computed(() => this.servicos().slice(0, LIMITE_SERVICOS));
-  readonly servicosOcultos = computed(() => Math.max(0, this.servicos().length - LIMITE_SERVICOS));
   readonly emExecucao = computed(() => this.servicos().filter((s) => s.status === 'IN_PROGRESS').length);
   readonly aguardando = computed(() => this.servicos().filter((s) => s.status === 'PENDING').length);
 
@@ -199,6 +259,64 @@ export class HomeAdministradorComponent implements OnInit, OnDestroy {
 
   readonly rotuloMovimentos = computed(() => (this.todasDeHoje() ? 'Hoje · atividade recente' : 'Atividade recente'));
 
+  // ---------- Mais vendidos e realizados (GET /metrics/ranking) ----------
+  readonly diasRanking = DIAS_RANKING;
+  readonly ranking = signal<Ranking | null>(null);
+  readonly erroRanking = signal<string | null>(null);
+  readonly ordemRanking = signal<OrdemRanking>('faturamento');
+
+  readonly rankingItens = computed<LinhaRanking[]>(() => {
+    const porQtd = this.ordemRanking() === 'quantidade';
+    const lista = [...(this.ranking()?.items ?? [])]
+      .sort((a, b) => (porQtd ? b.quantity - a.quantity : b.revenue - a.revenue))
+      .slice(0, LIMITE_RANKING);
+    const maior = Math.max(1, ...lista.map((i) => (porQtd ? i.quantity : Number(i.revenue))));
+    return lista.map((i) => {
+      const unidades = `${i.quantity} ${pluralizar(i.quantity, 'unidade', 'unidades')}`;
+      const dinheiro = moedaCurta(Number(i.revenue));
+      return {
+        id: String(i.itemId),
+        nome: i.itemName,
+        sub: i.itemCode,
+        valor: porQtd ? unidades : dinheiro,
+        extra: porQtd ? dinheiro : unidades,
+        largura: ((porQtd ? i.quantity : Number(i.revenue)) / maior) * 100
+      };
+    });
+  });
+
+  readonly rankingServicos = computed<LinhaRanking[]>(() => {
+    const porQtd = this.ordemRanking() === 'quantidade';
+    const lista = [...(this.ranking()?.services ?? [])]
+      .sort((a, b) => (porQtd ? b.count - a.count : b.revenue - a.revenue))
+      .slice(0, LIMITE_RANKING);
+    const maior = Math.max(1, ...lista.map((s) => (porQtd ? s.count : Number(s.revenue))));
+    return lista.map((s) => {
+      const vezes = `${s.count} ${pluralizar(s.count, 'serviço', 'serviços')}`;
+      const dinheiro = moedaCurta(Number(s.revenue));
+      return {
+        id: s.serviceType,
+        nome: this.nomeTipo(s.serviceType) !== '—' ? this.nomeTipo(s.serviceType) : s.description,
+        sub: '',
+        valor: porQtd ? vezes : dinheiro,
+        extra: porQtd ? dinheiro : vezes,
+        largura: ((porQtd ? s.count : Number(s.revenue)) / maior) * 100
+      };
+    });
+  });
+
+  // Totais do período, para o rodapé de cada lista
+  readonly totaisRanking = computed(() => {
+    const r = this.ranking();
+    if (!r) return null;
+    return {
+      unidades: r.items.reduce((t, i) => t + i.quantity, 0),
+      vendas: r.items.reduce((t, i) => t + Number(i.revenue), 0),
+      servicos: r.services.reduce((t, s) => t + s.count, 0),
+      faturamentoServicos: r.services.reduce((t, s) => t + Number(s.revenue), 0)
+    };
+  });
+
   private pedidoResumo?: Subscription;
 
   ngOnInit(): void {
@@ -206,6 +324,7 @@ export class HomeAdministradorComponent implements OnInit, OnDestroy {
     this.carregarServicos();
     this.carregarAlertas();
     this.carregarMovimentos();
+    this.carregarRanking();
   }
 
   ngOnDestroy(): void {
@@ -219,8 +338,8 @@ export class HomeAdministradorComponent implements OnInit, OnDestroy {
     this.resumo.set(null);
     this.erroResumo.set(null);
 
-    const dia = this.dataSelecionada();
-    this.pedidoResumo = this.metricas.resumo(dia, dia).subscribe({
+    const {inicio, fim} = this.intervalo();
+    this.pedidoResumo = this.metricas.resumo(inicio, fim).subscribe({
       next: (r) => this.resumo.set(r),
       error: (e: HttpErrorResponse) =>
         this.erroResumo.set(
@@ -274,21 +393,45 @@ export class HomeAdministradorComponent implements OnInit, OnDestroy {
     });
   }
 
-  // ---------- Eventos da tela ----------
-  abrirCalendario(campo: HTMLInputElement): void {
-    try {
-      campo.showPicker();
-    } catch {
-      // Navegador sem showPicker(): abre pelo foco/clique do próprio campo
-      campo.focus();
-      campo.click();
-    }
+  private carregarRanking(): void {
+    this.metricas.ranking(DIAS_RANKING).subscribe({
+      next: (r) => this.ranking.set(r),
+      error: () => this.erroRanking.set('Não foi possível carregar o ranking agora.')
+    });
   }
 
-  aoMudarData(evento: Event): void {
+  private diasAtras(dias: number): string {
+    const data = new Date();
+    data.setDate(data.getDate() - dias);
+    return dataIso(data);
+  }
+
+  // ---------- Eventos da tela ----------
+  mudarOrdemRanking(ordem: OrdemRanking): void {
+    this.ordemRanking.set(ordem);
+  }
+
+  moeda(valor: number): string {
+    return moedaCurta(valor);
+  }
+
+  // De / até do período personalizado. Se o início passar do fim (ou o contrário), puxa a outra ponta junto
+  aoMudarIntervalo(ponta: 'inicio' | 'fim', evento: Event): void {
     const valor = (evento.target as HTMLInputElement).value;
-    if (!valor || valor === this.dataSelecionada()) return;
-    this.dataSelecionada.set(valor);
+    if (!valor) return;
+    if (ponta === 'inicio') {
+      this.dataInicio.set(valor);
+      if (valor > this.dataFim()) this.dataFim.set(valor);
+    } else {
+      this.dataFim.set(valor);
+      if (valor < this.dataInicio()) this.dataInicio.set(valor);
+    }
+    this.carregarResumo();
+  }
+
+  mudarPeriodo(valor: Periodo): void {
+    if (valor === this.periodo()) return;
+    this.periodo.set(valor);
     this.carregarResumo();
   }
 
@@ -305,9 +448,6 @@ export class HomeAdministradorComponent implements OnInit, OnDestroy {
     return STATUS_SERVICO.find((s) => s.valor === valor)?.nome ?? '—';
   }
 
-  previsao(iso: string | null): string {
-    return previsaoCurta(iso);
-  }
 
   // Monta o texto de cada acontecimento (o back só devolve os dados)
   private montarMovimento(a: Atividade, agora: Date): Movimento {

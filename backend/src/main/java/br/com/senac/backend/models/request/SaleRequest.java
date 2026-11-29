@@ -33,6 +33,9 @@ public class SaleRequest {
 
     private String observations;
 
+    // Encarregado pelo atendimento; nulo = "Funcionário disponível"
+    private Integer responsibleId;
+
     @NotEmpty(message = "The sale must have at least one item")
     private List<@Valid SaleItemRequest> items;
 

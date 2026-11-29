@@ -33,6 +33,8 @@ export interface ServicoRequest {
   paidValue: number;
   paymentMethod: FormaPagamentoServico;
   scheduledAt?: string | null;
+  // Encarregado pelo atendimento; nulo = "Funcionário disponível"
+  responsibleId?: number | null;
 }
 
 export interface Servico {
@@ -50,6 +52,8 @@ export interface Servico {
   paidValue: number;
   paymentMethod: FormaPagamentoServico;
   scheduledAt: string | null;
+  responsibleId: number | null;
+  responsibleName: string | null;
 }
 
 export interface AnexoServico {

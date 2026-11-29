@@ -4,6 +4,8 @@ import {ActivatedRoute, Router, RouterLink} from '@angular/router';
 import {forkJoin} from 'rxjs';
 
 import {AnexoServico, Servico, ServicoService} from '../../../services/servico.service';
+import {FUNCIONARIO_DISPONIVEL} from '../../../services/equipe.service';
+import {HistoricoComponent} from '../../../components/historico/historico.component';
 import {numeroParaTexto} from '../../../utils/dinheiro';
 import {
   FORMAS_PAGAMENTO,
@@ -24,11 +26,13 @@ interface AnexoVisual extends AnexoServico {
 
 @Component({
   selector: 'app-visualizar-servico',
-  imports: [RouterLink],
+  imports: [RouterLink, HistoricoComponent],
   templateUrl: './visualizar-servico.component.html',
   styleUrl: './visualizar-servico.component.scss'
 })
 export class VisualizarServicoComponent implements OnInit, OnDestroy {
+  readonly funcionarioDisponivel = FUNCIONARIO_DISPONIVEL;
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly servicos = inject(ServicoService);

@@ -96,7 +96,17 @@
       }
 
       <label class="form-field">
-        <span class="form-label">Vendedor</span>
+        <span class="form-label">Encarregado pelo atendimento</span>
+        <select class="form-input form-select" formControlName="responsibleId">
+          <option [ngValue]="null">{{ funcionarioDisponivel }}</option>
+          @for (m of equipe.membros(); track m.id) {
+            <option [ngValue]="m.id">{{ m.name }}{{ m.role === 'ADMINISTRATOR' ? ' (Administrador)' : '' }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="form-field">
+        <span class="form-label">Registrado por</span>
         <input class="form-input form-input--leitura" type="text" [value]="nomeVendedor" readonly tabindex="-1" />
       </label>
     </div>
@@ -333,3 +343,8 @@
     }
   </footer>
 </form>
+
+@if (modo !== 'novo' && vendaId) {
+  <app-historico tipo="SALE" [registroId]="vendaId" />
+}
+

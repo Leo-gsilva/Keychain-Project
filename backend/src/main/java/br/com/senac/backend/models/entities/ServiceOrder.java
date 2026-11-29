@@ -83,6 +83,11 @@ public class ServiceOrder {
 
     private LocalDateTime statusChangedAt;
 
+    // Encarregado pelo atendimento; nulos = "Funcionário disponível"
+    private Integer responsibleId;
+
+    private String responsibleName;
+
     // Peças e materiais do estoque usados no serviço
     @OneToMany(mappedBy = "serviceOrder", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ServiceItem> items = new ArrayList<>();

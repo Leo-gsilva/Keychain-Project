@@ -61,6 +61,9 @@ public class ServiceRequest {
     // Opcional: previsão de atendimento/entrega
     private LocalDateTime scheduledAt;
 
+    // Encarregado pelo atendimento; nulo = "Funcionário disponível"
+    private Integer responsibleId;
+
     // Opcional: peças e materiais do estoque usados no serviço.
     // Na edição: ausente = mantém as peças atuais; enviada (mesmo vazia) = substitui a lista anterior
     private List<@Valid ServiceItemRequest> items;

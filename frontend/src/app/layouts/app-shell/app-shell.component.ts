@@ -1,8 +1,9 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { SessionService } from '../../services/session.service';
+import { TemaService } from '../../services/tema.service';
 
 interface ItemMenu {
   id: string;
@@ -15,11 +16,16 @@ interface ItemMenu {
   standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
   templateUrl: './app-shell.component.html',
-  styleUrl: './app-shell.component.scss'
+  styleUrl: './app-shell.component.scss',
+  host: {
+    '(document:click)': 'aoClicarFora($event)'
+  }
 })
 export class AppShellComponent {
   private session = inject(SessionService);
+  readonly tema = inject(TemaService);
   private readonly router = inject(Router);
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef);
 
   // 1. O utilizador logado vem direto do SessionService
   readonly user = this.session.user;
@@ -40,6 +46,7 @@ export class AppShellComponent {
       { id: 'estoque', label: 'Estoque', path: 'estoque' },
       { id: 'servicos', label: 'Serviços', path: 'servicos' },
       { id: 'vendas', label: 'Vendas', path: 'vendas' },
+      { id: 'agendamentos', label: 'Agendamentos', path: 'agendamentos' },
     ];
 
     if (admin) {
@@ -76,6 +83,40 @@ export class AppShellComponent {
     const subRota = partes[3]?.split(/[?#]/)[0];
     return subRota ? `${label} / Detalhes` : label;
   });
+
+  // ---------- Menu da conta ----------
+  readonly contaAberta = signal(false);
+
+  alternarConta(): void {
+    this.contaAberta.update(aberta => !aberta);
+  }
+
+  fecharConta(): void {
+    this.contaAberta.set(false);
+  }
+
+  aoClicarFora(evento: MouseEvent): void {
+    const conta = this.elemento.nativeElement.querySelector('.conta');
+    if (this.contaAberta() && conta && !conta.contains(evento.target as Node)) {
+      this.fecharConta();
+    }
+  }
+
+  alternarTema(): void {
+    this.tema.alternar();
+  }
+
+  // Encerra a sessão e volta para a landing page
+  sair(): void {
+    this.fecharConta();
+    this.session.logout('/');
+  }
+
+  // Encerra a sessão e abre o login para outra pessoa entrar
+  trocarUsuario(): void {
+    this.fecharConta();
+    this.session.logout('/login');
+  }
 
   private formatarData(data: Date): string {
     const texto = data.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });

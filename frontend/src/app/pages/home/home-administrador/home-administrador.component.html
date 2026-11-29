@@ -4,34 +4,34 @@
     <p class="subtitulo">Visão operacional, financeira e de equipe para o administrador.</p>
   </div>
 
-  <!-- Escolhe o dia dos indicadores. O campo de data fica invisível e é aberto pelo botão -->
-  <div class="filtro-data">
-    <button
-      type="button"
-      class="filtro-data__botao"
-      aria-haspopup="dialog"
-      [attr.aria-label]="'Escolher o dia dos indicadores. Dia atual: ' + rotuloData()"
-      (click)="abrirCalendario(campoData)"
-    >
-      <app-icone nome="calendario" [tamanho]="18" />
-      <span>{{ rotuloData() }}</span>
-      <app-icone nome="seta-baixo" [tamanho]="16" />
+  <div class="periodo">
+  <div class="ranking__ordem" role="group" aria-label="Período dos indicadores">
+    @for (o of opcoesPeriodo; track o.valor) {
+    <button type="button" class="ranking__opcao" [class.ranking__opcao--ativa]="periodo() === o.valor"
+            [attr.aria-pressed]="periodo() === o.valor" (click)="mudarPeriodo(o.valor)">
+      {{ o.rotulo }}
     </button>
-    <input
-      #campoData
-      class="filtro-data__campo"
-      type="date"
-      tabindex="-1"
-      aria-hidden="true"
-      [value]="dataSelecionada()"
-      [max]="hojeIso"
-      (change)="aoMudarData($event)"
-    />
+    }
+  </div>
+
+  <!-- Personalizado: escolhe o intervalo (de / até) -->
+  @if (periodo() === 'personalizado') {
+  <div class="intervalo">
+    <label class="intervalo__campo">
+      <span>De</span>
+      <input class="form-input" type="date" [value]="dataInicio()" [max]="hojeIso" (change)="aoMudarIntervalo('inicio', $event)" />
+    </label>
+    <label class="intervalo__campo">
+      <span>Até</span>
+      <input class="form-input" type="date" [value]="dataFim()" [max]="hojeIso" (change)="aoMudarIntervalo('fim', $event)" />
+    </label>
+  </div>
+  }
   </div>
 </header>
 
-<!-- Indicadores do dia -->
-<section class="indicadores" aria-label="Indicadores do dia">
+<!-- Indicadores do período -->
+<section class="indicadores" aria-label="Indicadores do período">
   @for (i of indicadores(); track i.id) {
   <article class="indicador" [class.indicador--destaque]="i.destaque">
     <div class="indicador__topo">
@@ -72,11 +72,10 @@
           <th scope="col">Serviço</th>
           <th scope="col">Cliente / Serviço</th>
           <th scope="col">Status</th>
-          <th scope="col">Previsão</th>
         </tr>
         </thead>
         <tbody>
-        @for (s of servicosVisiveis(); track s.id) {
+        @for (s of servicos(); track s.id) {
         <tr>
           <td class="tabela__servico">
             <a [routerLink]="['../servicos', s.id]" [attr.aria-label]="'Abrir o serviço ' + numero(s.id)">{{ numero(s.id) }}</a>
@@ -86,11 +85,10 @@
             <span class="tabela__sub">{{ nomeTipo(s.serviceType) }}</span>
           </td>
           <td><span class="status" [attr.data-status]="s.status">{{ nomeStatus(s.status) }}</span></td>
-          <td class="tabela__previsao">{{ previsao(s.scheduledAt) }}</td>
         </tr>
         } @empty {
         <tr>
-          <td class="tabela__vazio" colspan="4">
+          <td class="tabela__vazio" colspan="3">
             {{ carregandoServicos() ? 'Carregando serviços' : erroServicos() ? '—' : 'Nenhum serviço em aberto. Tudo em dia na oficina.' }}
           </td>
         </tr>
@@ -100,11 +98,9 @@
     </div>
 
     <footer class="cartao__rodape">
-      <app-icone nome="relogio" [tamanho]="16" />
-      <span>Previsões para hoje, {{ diaHoje }}.</span>
-      @if (servicosOcultos() > 0){
-      <a routerLink="../servicos">+{{ servicosOcultos() }} {{ servicosOcultos() === 1? 'Serviço' : 'Serviços' }} em Serviços</a>
-      }
+      <app-icone nome="ferramenta" [tamanho]="16" />
+      <span>Serviços aguardando ou em execução.</span>
+      <a routerLink="../servicos">Ver em Serviços</a>
     </footer>
   </section>
 
@@ -125,11 +121,12 @@
         <div
           class="ritmo__barra"
           role="img"
-          [attr.aria-label]="resumo() ? percentualConcluidas() + '% dos serviços do dia concluídos' : 'Sem dados'"
+          [attr.aria-label]="resumo() ? percentualConcluidas() + '% dos serviços ' + rotuloPeriodo() + ' concluídos' : 'Sem dados'"
         >
           <span class="ritmo__trecho ritmo__trecho--concluidas" [style.width.%]="barra().concluidas"></span>
           <span class="ritmo__trecho ritmo__trecho--execucao" [style.width.%]="barra().execucao"></span>
           <span class="ritmo__trecho ritmo__trecho--aguardando" [style.width.%]="barra().aguardando"></span>
+          <span class="ritmo__trecho ritmo__trecho--canceladas" [style.width.%]="barra().canceladas"></span>
         </div>
 
         <ul class="ritmo__lista">
@@ -147,6 +144,11 @@
             <span class="ritmo__marcador ritmo__marcador--aguardando"></span>
             Aguardando aprovação
             <strong>{{ contagens().aguardando }}</strong>
+          </li>
+          <li>
+            <span class="ritmo__marcador ritmo__marcador--canceladas"></span>
+            Canceladas
+            <strong>{{ contagens().canceladas }}</strong>
           </li>
         </ul>
       </div>
@@ -190,6 +192,95 @@
     </section>
   </div>
 </div>
+
+<!-- Mais vendidos e realizados nos últimos 90 dias -->
+<section class="cartao ranking" aria-labelledby="titulo-ranking">
+  <header class="cartao__topo">
+    <div>
+      <h2 class="cartao__titulo" id="titulo-ranking">Mais vendidos e realizados</h2>
+      <p class="cartao__texto">Últimos {{ diasRanking }} dias · vendas e serviços concluídos</p>
+    </div>
+
+    <div class="ranking__ordem" role="group" aria-label="Ordenar ranking por">
+      <button type="button" class="ranking__opcao" [class.ranking__opcao--ativa]="ordemRanking() === 'faturamento'"
+              [attr.aria-pressed]="ordemRanking() === 'faturamento'" (click)="mudarOrdemRanking('faturamento')">
+        Mais faturaram
+      </button>
+      <button type="button" class="ranking__opcao" [class.ranking__opcao--ativa]="ordemRanking() === 'quantidade'"
+              [attr.aria-pressed]="ordemRanking() === 'quantidade'" (click)="mudarOrdemRanking('quantidade')">
+        Mais realizados
+      </button>
+    </div>
+  </header>
+
+  @if (erroRanking(); as mensagem) {
+  <p class="aviso-erro" role="alert">{{ mensagem }}</p>
+  } @else {
+  <div class="ranking__colunas">
+    <div class="ranking__coluna">
+      <h3 class="ranking__subtitulo">
+        <app-icone nome="carrinho" [tamanho]="18" />
+        Itens vendidos
+      </h3>
+      @if (!ranking()) {
+      <p class="vazio">Carregando…</p>
+      } @else {
+      <ol class="ranking__lista">
+        @for (l of rankingItens(); track l.id; let pos = $index) {
+        <li class="ranking__linha">
+          <span class="ranking__posicao">{{ pos + 1 }}</span>
+          <div class="ranking__info">
+            <p class="ranking__nome">{{ l.nome }} <span class="ranking__sub">{{ l.sub }}</span></p>
+            <span class="ranking__barra"><span [style.width.%]="l.largura"></span></span>
+          </div>
+          <div class="ranking__valores">
+            <strong>{{ l.valor }}</strong>
+            <span>{{ l.extra }}</span>
+          </div>
+        </li>
+        } @empty {
+        <li class="vazio">Nenhuma venda concluída no período.</li>
+        }
+      </ol>
+      @if (totaisRanking(); as t) {
+      <p class="cartao__nota">Total: {{ t.unidades }} unidades · {{ moeda(t.vendas) }}</p>
+      }
+      }
+    </div>
+
+    <div class="ranking__coluna">
+      <h3 class="ranking__subtitulo">
+        <app-icone nome="ferramenta" [tamanho]="18" />
+        Serviços realizados
+      </h3>
+      @if (!ranking()) {
+      <p class="vazio">Carregando…</p>
+      } @else {
+      <ol class="ranking__lista">
+        @for (l of rankingServicos(); track l.id; let pos = $index) {
+        <li class="ranking__linha">
+          <span class="ranking__posicao">{{ pos + 1 }}</span>
+          <div class="ranking__info">
+            <p class="ranking__nome">{{ l.nome }}</p>
+            <span class="ranking__barra"><span [style.width.%]="l.largura"></span></span>
+          </div>
+          <div class="ranking__valores">
+            <strong>{{ l.valor }}</strong>
+            <span>{{ l.extra }}</span>
+          </div>
+        </li>
+        } @empty {
+        <li class="vazio">Nenhum serviço concluído no período.</li>
+        }
+      </ol>
+      @if (totaisRanking(); as t) {
+      <p class="cartao__nota">Total: {{ t.servicos }} serviços · {{ moeda(t.faturamentoServicos) }}</p>
+      }
+      }
+    </div>
+  </div>
+  }
+</section>
 
 <!-- Últimas movimentações -->
 <section class="cartao movimentacoes" aria-labelledby="titulo-movimentacoes">

@@ -67,6 +67,11 @@ public class Sale {
     @JoinColumn(name = "seller_id", nullable = false)
     private Account seller;
 
+    // Encarregado pelo atendimento; nulos = "Funcionário disponível"
+    private Integer responsibleId;
+
+    private String responsibleName;
+
     @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<SaleItem> items = new ArrayList<>();
 

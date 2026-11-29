@@ -1,10 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { PontosCarregandoComponent } from '../../../components/pontos-carregando/pontos-carregando.component';
 import { Item, ItemService } from '../../../services/item.service';
 import { numeroParaTexto } from '../../../utils/dinheiro';
+import { CATEGORIAS, siglaUnidade } from '../../../utils/estoque';
 
 const ITENS_POR_PAGINA = 8;
 
@@ -27,20 +28,7 @@ function normalizar(texto: string): string {
 export class EstoqueComponent implements OnInit {
   private readonly servico = inject(ItemService);
 
-  // TODO: o backend ainda não guarda a categoria do item
-  readonly categorias = [
-    { valor: 'CHAVES_VIRGENS', nome: 'Chaves virgens' },
-    { valor: 'CHAVES_AUTOMOTIVAS', nome: 'Chaves automotivas' },
-    { valor: 'CONTROLES_REMOTOS', nome: 'Controles remotos' },
-    { valor: 'FECHADURAS', nome: 'Fechaduras' },
-    { valor: 'CILINDROS_MIOLOS', nome: 'Cilindros e miolos' },
-    { valor: 'CADEADOS', nome: 'Cadeados' },
-    { valor: 'PECAS_REPOSICAO', nome: 'Peças de reposição' },
-    { valor: 'BATERIAS_PILHAS', nome: 'Baterias e pilhas' },
-    { valor: 'ACESSORIOS', nome: 'Acessórios' },
-    { valor: 'FERRAMENTAS_INSUMOS', nome: 'Ferramentas e insumos' },
-    { valor: 'OUTROS', nome: 'Outros' }
-  ];
+  readonly categorias = CATEGORIAS;
 
   readonly itens = signal<Item[]>([]);
   readonly carregando = signal(true);
@@ -153,7 +141,63 @@ export class EstoqueComponent implements OnInit {
     });
   }
 
+  // ---------- Repor estoque ----------
+  private readonly dialogoRepor = viewChild.required<ElementRef<HTMLDialogElement>>('dialogoRepor');
+  readonly itemRepor = signal<Item | null>(null);
+  readonly quantidadeRepor = signal(1);
+  readonly repondo = signal(false);
+  readonly erroRepor = signal<string | null>(null);
+  readonly sucesso = signal<string | null>(null);
+
+  readonly quantidadeValida = computed(() => Number.isInteger(this.quantidadeRepor()) && this.quantidadeRepor() > 0);
+  readonly estoqueDepois = computed(() => (this.itemRepor()?.stock ?? 0) + (this.quantidadeValida() ? this.quantidadeRepor() : 0));
+
+  abrirRepor(item: Item): void {
+    this.itemRepor.set(item);
+    // Sugere repor até o dobro do mínimo; se já estiver acima, começa em 1
+    this.quantidadeRepor.set(Math.max(1, item.minStock * 2 - item.stock));
+    this.erroRepor.set(null);
+    this.sucesso.set(null);
+    this.dialogoRepor().nativeElement.showModal();
+  }
+
+  fecharRepor(): void {
+    this.dialogoRepor().nativeElement.close();
+  }
+
+  aoDigitarQuantidade(evento: Event): void {
+    this.quantidadeRepor.set(Number((evento.target as HTMLInputElement).value));
+  }
+
+  somarQuantidade(valor: number): void {
+    this.quantidadeRepor.update((q) => Math.max(1, (Number.isInteger(q) ? q : 0) + valor));
+  }
+
+  confirmarRepor(): void {
+    const item = this.itemRepor();
+    if (!item || !this.quantidadeValida() || this.repondo()) return;
+
+    this.repondo.set(true);
+    this.erroRepor.set(null);
+    this.servico.repor(item.id, this.quantidadeRepor()).subscribe({
+      next: (atualizado) => {
+        this.itens.update((lista) => lista.map((i) => (i.id === atualizado.id ? atualizado : i)));
+        this.sucesso.set(`${this.quantidadeRepor()} ${this.unidade(item)} adicionadas a "${item.name}". Estoque atual: ${atualizado.stock} ${this.unidade(item)}`);
+        this.repondo.set(false);
+        this.fecharRepor();
+      },
+      error: (e: HttpErrorResponse) => {
+        this.repondo.set(false);
+        this.erroRepor.set(e.status === 404 ? 'Esse item não existe mais.' : 'Não foi possível repor o estoque. Tente novamente.');
+      }
+    });
+  }
+
   // ---------- Regras de exibição ----------
+  unidade(item: Item): string {
+    return siglaUnidade(item.unit);
+  }
+
   // Mesma regra do backend (alertas da Home): estoque menor ou igual ao mínimo
   abaixo(item: Item): boolean {
     return item.stock <= item.minStock;

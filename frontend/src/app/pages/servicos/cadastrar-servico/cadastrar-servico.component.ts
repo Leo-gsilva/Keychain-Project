@@ -14,6 +14,7 @@ import {
   TipoServico
 } from '../../../services/servico.service';
 import {numeroParaTexto, textoParaNumero} from '../../../utils/dinheiro';
+import {EquipeService, FUNCIONARIO_DISPONIVEL} from '../../../services/equipe.service';
 
 const EXTENSOES_FOTO = new Set(['jpg', 'jpeg', 'png', 'webp', 'heic']);
 const EXTENSOES_DOCUMENTO = new Set(['pdf', 'doc', 'docx', 'xls', 'xlsx', 'txt']);
@@ -59,6 +60,8 @@ function cpfOuCnpjValido(controle: AbstractControl): ValidationErrors | null {
 })
 export class CadastrarServicoComponent implements OnDestroy {
   private readonly fb = inject(FormBuilder);
+  readonly equipe = inject(EquipeService);
+  readonly funcionarioDisponivel = FUNCIONARIO_DISPONIVEL;
   private readonly servicos = inject(ServicoService);
   private readonly router = inject(Router);
 
@@ -105,7 +108,9 @@ export class CadastrarServicoComponent implements OnDestroy {
     address: [''],
     serviceValue: ['R$ 0,00', [Validators.required, dinheiroValido]],
     paidValue: ['R$ 0,00', [Validators.required, dinheiroValido]],
-    paymentMethod: this.fb.nonNullable.control<FormaPagamentoServico | ''>('', [Validators.required])
+    paymentMethod: this.fb.nonNullable.control<FormaPagamentoServico | ''>('', [Validators.required]),
+    // '' = Funcionário disponível
+    responsibleId: ['']
   });
 
   readonly fotos = signal<ArquivoSelecionado[]>([]);
@@ -123,6 +128,7 @@ export class CadastrarServicoComponent implements OnDestroy {
   readonly erro = signal<string | null>(null);
 
   constructor() {
+    this.equipe.carregar();
     this.form.controls.location.valueChanges.subscribe((local) => {
       const endereco = this.form.controls.address;
       if (local === 'ON_SITE') {
@@ -383,7 +389,8 @@ export class CadastrarServicoComponent implements OnDestroy {
       address: v.location === 'ON_SITE' ? textoOpcional(v.address) : textoOpcional(v.address),
       serviceValue: valorServico,
       paidValue: valorPago,
-      paymentMethod: v.paymentMethod as FormaPagamentoServico
+      paymentMethod: v.paymentMethod as FormaPagamentoServico,
+      responsibleId: v.responsibleId ? Number(v.responsibleId) : null
     };
 
     const todosArquivos = [...this.fotos(), ...this.documentos()].map((item) => item.arquivo);

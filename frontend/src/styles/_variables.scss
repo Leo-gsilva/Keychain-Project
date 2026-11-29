@@ -64,3 +64,50 @@
   --raio-pequeno: 4px; /* botões, inputs e selos */
   --raio-medio: 8px; /* cards e imagens */
 }
+
+/* ---------------------------------------------------------------------
+   MODO ESCURO (TemaService coloca data-tema="escuro" no <html>)
+   Mesmos nomes de variável: os componentes não precisam saber do tema.
+   --------------------------------------------------------------------- */
+:root[data-tema='escuro'] {
+  color-scheme: dark;
+
+  --cor-principal-1: #b49150;
+  --cor-principal-1-hover: #c6a462;
+  /* Continua escuro: é o texto sobre o dourado (link ativo) e o trecho "concluídas" do ritmo */
+  --cor-principal-2: #111416;
+
+  --cor-editar: #c9a76a;
+  --cor-editar-hover: #dcbc80;
+
+  --cor-fundo-1: #1b1f21; /* página */
+  --cor-fundo-2: #262b2e; /* cabeçalho de tabelas, trilhos de barra */
+  --cor-fundo-3: #2e3336;
+  --cor-fundo-4: #23282a; /* cards */
+  --cor-fundo-5: #2b3033;
+  --cor-fundo-escuro: #121517; /* menu lateral: mais escuro que a página */
+
+  --cor-texto-1: #ecebe6;
+  --cor-texto-2: #a9afac;
+  --cor-texto-claro-1: #ecebe6;
+  --cor-texto-claro-2: #a9afac;
+
+  --cor-sucesso: #4ade80;
+  --cor-sucesso-suave: #16301f;
+  --cor-erro: #f87171;
+  --cor-erro-suave: #3a1d1d;
+
+  --cor-perigo: #f08a82;
+  --cor-perigo-hover: #f5a59f;
+  --cor-perigo-suave: #3a2120;
+  --cor-perigo-borda: #7a3a35;
+  --cor-alerta: #e0bd7a;
+  --cor-alerta-suave: #3a3122;
+  --cor-concluido: #9cc3a8;
+  --cor-concluido-suave: #233328;
+  --cor-fundo-campo: #1f2426;
+
+  --cor-borda-1: #3a4043;
+  --cor-borda-2: #3d4345;
+  --cor-borda-3: #34393b;
+}

@@ -13,4 +13,7 @@ public class LoginRequest {
     // @ToString.Exclude (proibe o toString do lombok de acessar a senha)
     @NotBlank(message = "password is mandatory")
     private String password;
+
+    // "Manter conectado": gera um token de longa duração
+    private boolean remember;
 }

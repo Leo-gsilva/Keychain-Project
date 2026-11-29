@@ -160,6 +160,16 @@
         </select>
         @if (invalido('paymentMethod')) { <span class="erro-campo" role="alert">{{ mensagem('paymentMethod') }}</span> }
       </label>
+
+      <label class="form-field">
+        <span class="form-label">Encarregado pelo atendimento</span>
+        <select class="form-input form-select" formControlName="responsibleId">
+          <option value="">{{ funcionarioDisponivel }}</option>
+          @for (m of equipe.membros(); track m.id) {
+          <option [value]="m.id">{{ m.name }}{{ m.role === 'ADMINISTRATOR' ? ' (Administrador)' : '' }}</option>
+          }
+        </select>
+      </label>
     </div>
 
     <p class="faixa-info">Se o pagamento ainda não foi recebido, mantenha o valor pago em R$ 0,00.</p>
@@ -357,4 +367,6 @@
     </div>
   </footer>
 </form>
+
+<app-historico tipo="SERVICE" [registroId]="id" />
 }

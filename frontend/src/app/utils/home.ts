@@ -51,40 +51,12 @@ export function horaOuData(iso: string, agora = new Date()): string {
   return `${dia} ${hora}`;
 }
 
-// Coluna "Previsão" das tabelas
-export function previsaoCurta(iso: string | null, agora = new Date()): string {
-  return iso ? horaOuData(iso, agora) : 'A confirmar';
-}
-
-// Card "Atendimento externo": "hoje, às 15:00" | "amanhã, às 09:00" | "09/10, às 15:00"
-export function previsaoExtenso(iso: string | null, agora = new Date()): string {
-  if (!iso) return 'a confirmar';
-  const data = new Date(iso);
-  if (Number.isNaN(data.getTime())) return 'a confirmar';
-
-  const hora = data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  const amanha = new Date(agora);
-  amanha.setDate(agora.getDate() + 1);
-
-  if (mesmoDia(data, agora)) return `hoje, às ${hora}`;
-  if (mesmoDia(data, amanha)) return `amanhã, às ${hora}`;
-  const dia = data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-  return `${dia}, às ${hora}`;
-}
-
-// Serviços ainda por fazer (aguardando ou em execução), no serviço de trabalho:
-// as com previsão primeiro (da mais cedo para a mais tarde); sem previsão vão depois, da mais nova para a mais antiga.
+// Serviços ainda por fazer: os em execução primeiro, depois os aguardando; dentro de cada grupo, os mais novos primeiro
 export function servicosEmAberto(lista: Servico[]): Servico[] {
-  const momento = (s: Servico) => (s.scheduledAt ? new Date(s.scheduledAt).getTime() : Infinity);
-
+  const ordem = (s: Servico) => (s.status === 'IN_PROGRESS' ? 0 : 1);
   return lista
     .filter((s) => s.status === 'PENDING' || s.status === 'IN_PROGRESS')
-    .sort((a, b) => {
-      const ma = momento(a);
-      const mb = momento(b);
-      if (ma !== mb) return ma < mb ? -1 : 1;
-      return b.id - a.id;
-    });
+    .sort((a, b) => ordem(a) - ordem(b) || b.id - a.id);
 }
 
 // Zerados primeiro; depois os mais longe do mínimo de reposição

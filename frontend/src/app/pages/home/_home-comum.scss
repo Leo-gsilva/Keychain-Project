@@ -112,9 +112,17 @@ button:focus-visible {
 }
 
 /* ---------- Tabela de ordens ---------- */
+// Mostra todos os serviços em aberto: a lista rola dentro do cartão em vez de esticar a página
 .tabela-rolagem {
+  max-height: 560px;
   margin-top: 20px;
-  overflow-x: auto;
+  overflow: auto;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
 }
 
 .tabela {
@@ -272,6 +280,7 @@ button:focus-visible {
 /* ---------- Grade principal: tabela à esquerda, coluna lateral à direita ---------- */
 .grade {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
@@ -305,5 +314,49 @@ button:focus-visible {
 
   .titulo {
     font-size: 30px;
+  }
+}
+
+/* Celular: cada serviço da tabela vira um cartão.
+   Linha 1: número · cliente/serviço · status. Linha 2: a ação "Abrir", na home do funcionário */
+@media (max-width: 600px) {
+  .tabela {
+    min-width: 0;
+
+    thead {
+      display: none;
+    }
+
+    tbody,
+    td {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 6px 12px;
+      padding: 14px 16px;
+      border-top: 1px solid var(--cor-borda-1);
+    }
+
+    td,
+    td:first-child,
+    td:last-child {
+      padding: 0;
+      border-top: 0;
+    }
+
+    td:nth-child(1) { grid-column: 1; grid-row: 1; }
+    td:nth-child(2) { grid-column: 2; grid-row: 1; }
+    td:nth-child(3) { grid-column: 3; grid-row: 1; }
+    td:nth-child(4) { grid-column: 3; grid-row: 2; text-align: right; } // "Abrir" (home do funcionário)
+
+    // Linha de "vazio"/"carregando" ocupa o cartão inteiro
+    td.tabela__vazio {
+      grid-column: 1 / -1;
+      padding-block: 24px;
+    }
   }
 }

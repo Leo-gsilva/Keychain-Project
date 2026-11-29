@@ -45,6 +45,13 @@ public interface ServiceOrderRepository extends JpaRepository<ServiceOrder, Long
     BigDecimal sumMaterialsCost(@Param("status") ServiceStatus status,
                                 @Param("start") LocalDate start, @Param("end") LocalDate end);
 
+    // Ranking: cada linha [tipo, quantidade, faturamento]
+    @Query("SELECT s.serviceType, COUNT(s), SUM(s.serviceValue) FROM ServiceOrder s "
+            + "WHERE s.status = :status AND s.hiringDate BETWEEN :start AND :end "
+            + "GROUP BY s.serviceType ORDER BY SUM(s.serviceValue) DESC")
+    List<Object[]> rankByType(@Param("status") ServiceStatus status,
+                              @Param("start") LocalDate start, @Param("end") LocalDate end);
+
     // Atividade recente
     List<ServiceOrder> findByCreatedAtNotNullOrderByCreatedAtDesc(Pageable pageable);
 

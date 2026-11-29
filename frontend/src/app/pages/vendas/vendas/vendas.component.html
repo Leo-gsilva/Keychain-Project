@@ -99,7 +99,10 @@
       <tbody>
       @for (v of visiveis(); track v.id) {
       <tr>
-        <td class="tabela__nome">{{ cliente(v) }}</td>
+        <td class="tabela__nome">
+          {{ cliente(v) }}
+          <span class="tabela__sub">Encarregado: {{ v.responsibleName ?? 'Funcionário disponível' }}</span>
+        </td>
         <td class="tabela__pequeno">{{ numero(v) }}</td>
         <td class="tabela__pequeno">{{ dataHora(v.createdAt) }}</td>
         <td class="tabela__destaque">{{ unidades(v) }} un.</td>

@@ -11,6 +11,9 @@
 
 html {
   scroll-behavior: smooth;
+  // Nada pode alargar a página no celular (o navegador encolheria tudo para caber).
+  // "clip" e não "hidden": hidden quebraria o position: sticky do menu
+  overflow-x: clip;
 }
 
 body {
