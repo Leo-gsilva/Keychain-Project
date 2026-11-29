@@ -1,0 +1,6 @@
+# HTTPS automático (Let's Encrypt): o Caddy tira e renova o certificado sozinho.
+# O domínio vem da variável DOMAIN do deploy/.env (ex.: keychain.duckdns.org) e precisa apontar para o IP da VM.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy frontend:80
+}

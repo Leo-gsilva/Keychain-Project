@@ -1,0 +1,26 @@
+# HTTPS com Caddy na frente do site. Use junto com os outros arquivos:
+#   docker compose -f docker-compose.yml -f docker-compose.vm.yml -f docker-compose.https.yml up -d --no-build
+# Requer no deploy/.env: DOMAIN=seu-dominio (apontando para o IP da VM) e FRONTEND_PORT=127.0.0.1:8080
+# (o frontend deixa de ficar público: só o Caddy, nas portas 80/443, recebe as visitas).
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: keychain-caddy
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?defina DOMAIN no deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # certificados guardados aqui, para não pedir um novo a cada reinício
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: 64m
+    depends_on:
+      - frontend
+
+volumes:
+  caddy-data:
+  caddy-config:
