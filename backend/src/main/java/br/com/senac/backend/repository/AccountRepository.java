@@ -8,6 +8,7 @@ import java.util.Optional;
 
 @Repository
 public interface AccountRepository extends JpaRepository<Account, Integer> {
-    Optional<Account> findByEmail(String email);
+    // E-mail não diferencia maiúsculas: "Miguel@Gmail.com" e "miguel@gmail.com" são a mesma conta
+    Optional<Account> findByEmailIgnoreCase(String email);
     Optional<Account> findByCpf(String cpf);
 }

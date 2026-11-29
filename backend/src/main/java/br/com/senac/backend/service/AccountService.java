@@ -33,7 +33,8 @@ public class AccountService {
         if (repoA.findByCpf(account.getCpf()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "CPF already registered");
         }
-        if (repoA.findByEmail(account.getEmail()).isPresent()) {
+        account.setEmail(normalizeEmail(account.getEmail()));
+        if (repoA.findByEmailIgnoreCase(account.getEmail()).isPresent()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "E-mail already registered");
         }
         return repoA.save(account);
@@ -76,12 +77,13 @@ public class AccountService {
         if (data.getEmail() != null && !data.getEmail().isBlank()) {
             // Bloqueia se o e-mail já pertence a OUTRA conta (manter o próprio e-mail é
             // permitido)
-            repoA.findByEmail(data.getEmail())
+            String email = normalizeEmail(data.getEmail());
+            repoA.findByEmailIgnoreCase(email)
                     .filter(other -> !other.getId().equals(account.getId()))
                     .ifPresent(other -> {
                         throw new ResponseStatusException(HttpStatus.CONFLICT, "E-mail already registered");
                     });
-            account.setEmail(data.getEmail());
+            account.setEmail(email);
         }
 
         if (data.getCpf() != null && !data.getCpf().isBlank()) {
@@ -113,4 +115,9 @@ public class AccountService {
         repoA.delete(account);
     }
 
+
+    // Guarda o e-mail sem espaços nas pontas e em minúsculas
+    public static String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(java.util.Locale.ROOT);
+    }
 }

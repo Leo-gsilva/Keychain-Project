@@ -1,5 +1,6 @@
 package br.com.senac.backend.utils;
 
+import br.com.senac.backend.service.AccountService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
@@ -27,11 +28,12 @@ public class AdminSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        if (repository.findByEmail(adminEmail).isPresent()) {
+        String email = AccountService.normalizeEmail(adminEmail);
+        if (repository.findByEmailIgnoreCase(email).isPresent()) {
             return;
         }
         Account admin = new Account();
-        admin.setEmail(adminEmail);
+        admin.setEmail(email);
         admin.setPassword(BCrypt.hash(adminPassword));
         admin.setName(adminName);
         admin.setCpf(adminCpf);

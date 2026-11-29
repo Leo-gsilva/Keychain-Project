@@ -20,7 +20,7 @@ public class AuthService {
     private final JwtUtil jwtUtil;
 
     public LoginResponse login(LoginRequest req) {
-        Account account = repositoryAccount.findByEmail(req.getEmail())
+        Account account = repositoryAccount.findByEmailIgnoreCase(AccountService.normalizeEmail(req.getEmail()))
                 .filter(c -> BCrypt.checkPassword(req.getPassword(), c.getPassword()))
                 .orElseThrow(
                         () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "E-mail or password is invalid"));

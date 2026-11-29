@@ -196,7 +196,7 @@ class ServiceStockAndMetricsTests {
         Long canceled = services.saveService(withValue(request(today), "70.00", "70.00")).getId();
         services.updateStatus(canceled, ServiceStatus.CANCELED);
 
-        Integer adminId = accounts.findByEmail("admin@teste.com").orElseThrow().getId();
+        Integer adminId = accounts.findByEmailIgnoreCase("admin@teste.com").orElseThrow().getId();
         // Venda concluída: 3 x 25 = 75, custo 30
         sales.create(sale(part, 3), adminId);
         // Venda cancelada: não entra no faturamento nem nas despesas

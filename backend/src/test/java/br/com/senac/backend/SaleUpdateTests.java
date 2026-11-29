@@ -105,7 +105,7 @@ class SaleUpdateTests {
     // --- auxiliares ---
 
     private Integer adminId() {
-        return accounts.findByEmail("admin@teste.com").orElseThrow().getId();
+        return accounts.findByEmailIgnoreCase("admin@teste.com").orElseThrow().getId();
     }
 
     private Item newItem(int stock, String cost) {
