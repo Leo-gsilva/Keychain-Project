@@ -62,6 +62,8 @@ nbdist/
 .env
 # Documentações
 *.md
+# exceção: guia de deploy (sem segredos)
+!deploy/DEPLOY.md
 
 # Claude Code
 .claude/
