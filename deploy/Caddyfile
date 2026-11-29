@@ -2,5 +2,20 @@
 # O domínio vem da variável DOMAIN do deploy/.env (ex.: keychain.duckdns.org) e precisa apontar para o IP da VM.
 {$DOMAIN} {
 	encode gzip
+
+	# Cabeçalhos de segurança
+	header {
+		# Força HTTPS por 1 ano (evita downgrade para http)
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# Impede o navegador de "adivinhar" o tipo do arquivo (anti-MIME-sniffing)
+		X-Content-Type-Options "nosniff"
+		# Não deixa o site ser aberto dentro de um iframe (anti-clickjacking)
+		X-Frame-Options "DENY"
+		# Limita o que vai no cabeçalho Referer ao navegar para fora
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# Não anuncia o servidor
+		-Server
+	}
+
 	reverse_proxy frontend:80
 }
