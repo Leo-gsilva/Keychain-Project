@@ -1,0 +1,28 @@
+# Ajustes para a VM pequena (Oracle E2.1.Micro: 1 GB de RAM). Use junto com o docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.vm.yml pull
+#   docker compose -f docker-compose.yml -f docker-compose.vm.yml up -d --no-build
+# As imagens vêm prontas do GitHub (workflow .github/workflows/docker.yml): a VM não compila nada.
+services:
+  db:
+    # Postgres enxuto: poucas conexões e pouco cache
+    command: >
+      postgres
+      -c shared_buffers=48MB
+      -c work_mem=2MB
+      -c maintenance_work_mem=32MB
+      -c max_connections=20
+      -c effective_cache_size=128MB
+    mem_limit: 200m
+
+  backend:
+    image: ghcr.io/leo-gsilva/keychain-backend:latest
+    pull_policy: always
+    environment:
+      # Heap pequeno e GC simples para caber em 1 GB junto com o banco
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx320m -XX:+UseSerialGC -XX:MaxMetaspaceSize=160m -Xss512k
+    mem_limit: 550m
+
+  frontend:
+    image: ghcr.io/leo-gsilva/keychain-frontend:latest
+    pull_policy: always
+    mem_limit: 64m
