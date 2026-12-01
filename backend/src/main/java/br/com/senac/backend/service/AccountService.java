@@ -59,12 +59,12 @@ public class AccountService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Account not found: " + id));
     }
 
-    public Account update(Integer id, AccountUpdateDTO data) {
+    public Account update(Integer id, AccountUpdateDTO data, Integer requesterId) {
         // Busca a conta que já existe na base de dados
         Account account = findById(id);
 
-        // Verifica se não está alterando um ADM
-        if (account.getRole() != Role.EMPLOYEE) {
+        // Verifica se não está alterando outro ADM (o ADM pode editar a própria conta)
+        if (account.getRole() != Role.EMPLOYEE && !account.getId().equals(requesterId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only employee accounts can be changed");
         }
         // Atualiza os dados base (que são sempre obrigatórios no DTO)

@@ -85,7 +85,7 @@ public class AccountController {
 
         @Operation(summary = "Editar funcionário", description = "**Só ADMINISTRATOR.** Nome, data de nascimento e gênero são obrigatórios. "
                         + "E-mail, CPF e senha são opcionais: se não forem enviados, continuam como estão. "
-                        + "Contas de administrador não podem ser editadas por aqui.")
+                        + "Contas de outros administradores não podem ser editadas por aqui (a própria pode).")
         @ApiResponses({
                         @ApiResponse(responseCode = "200", description = "Conta atualizada"),
                         @ApiResponse(responseCode = "400", description = "Campo obrigatório em branco, CPF/e-mail inválido ou senha fraca", content = @Content),
@@ -96,8 +96,9 @@ public class AccountController {
         })
         @PreAuthorize("hasRole('ADMINISTRATOR')")
         @PutMapping("/{id}")
-        public Account update(@PathVariable Integer id, @Valid @RequestBody AccountUpdateDTO data) {
-                return service.update(id, data);
+        public Account update(@PathVariable Integer id, @Valid @RequestBody AccountUpdateDTO data,
+                        @RequestAttribute("account_id") Integer accountId) {
+                return service.update(id, data, accountId);
         }
 
         @Operation(summary = "Excluir funcionário", description = "**Só ADMINISTRATOR.** Contas de administrador não podem ser excluídas por aqui.")
